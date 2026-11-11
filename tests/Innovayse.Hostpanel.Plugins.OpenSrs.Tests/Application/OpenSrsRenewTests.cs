@@ -67,8 +67,8 @@ public sealed class OpenSrsRenewTests
     public async Task Renew_AlreadyRenewedForTheYear_IsAlreadyApplied()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
-        harness.Server.Override = request => request.Action == "RENEW" ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(555,
-            false, null)) : null;
+        harness.Server.Override = request => request.Action == "RENEW"
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(555, false, null)) : null;
 
         var result = await harness.Plugin.RenewAsync(Context(), CancellationToken.None);
 
@@ -81,11 +81,11 @@ public sealed class OpenSrsRenewTests
     public async Task Renew_Refusals_AreClassifiedOrThrow()
     {
         var poor = OpenSrsHarness.WithHeldDomain();
-        poor.Server.Override = request => request.Action == "RENEW" ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(440, false,
-            null)) : null;
+        poor.Server.Override = request => request.Action == "RENEW"
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(440, false, null)) : null;
         var odd = OpenSrsHarness.WithHeldDomain();
-        odd.Server.Override = request => request.Action == "RENEW" ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(465, false,
-            null)) : null;
+        odd.Server.Override = request => request.Action == "RENEW"
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(465, false, null)) : null;
 
         var refused = await poor.Plugin.RenewAsync(Context(), CancellationToken.None);
 
@@ -98,8 +98,11 @@ public sealed class OpenSrsRenewTests
     public async Task Renew_UnknownDomain_IsNotFound()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
-        var context = new RegistrarRenewContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain("missing.example"),
-            1, null);
+        var context = new RegistrarRenewContext(
+            OpenSrsHarness.Connection(),
+            OpenSrsHarness.Domain("missing.example"),
+            1,
+            null);
 
         var result = await harness.Plugin.RenewAsync(context, CancellationToken.None);
 

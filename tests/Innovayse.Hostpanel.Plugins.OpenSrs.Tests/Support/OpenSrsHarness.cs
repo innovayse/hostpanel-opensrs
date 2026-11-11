@@ -62,7 +62,9 @@ internal sealed class OpenSrsHarness
     /// <param name="testMode">Whether the account asks for the sandbox.</param>
     /// <param name="apiUrl">The saved address, or <see langword="null"/>.</param>
     /// <returns>The account.</returns>
-    public static RegistrarConnection Connection(string? key = FakeOpenSrsServer.Key, bool testMode = true,
+    public static RegistrarConnection Connection(
+        string? key = FakeOpenSrsServer.Key,
+        bool testMode = true,
         string? apiUrl = null)
     {
         return new RegistrarConnection(FakeOpenSrsServer.Username, key, apiUrl, null, testMode);

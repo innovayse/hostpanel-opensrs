@@ -3,9 +3,8 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 
 /// <summary>
-/// What OpenSRS answered to a command. The answer carries a text too; the plugin never reads it, because the text can
-/// echo
-/// what the caller sent.
+/// What OpenSRS answered to a command. The answer carries a text too; the
+/// plugin never reads it, because the text can echo what the caller sent.
 /// </summary>
 /// <param name="IsSuccess">Whether OpenSRS says the command succeeded.</param>
 /// <param name="ResponseCode">The response code.</param>

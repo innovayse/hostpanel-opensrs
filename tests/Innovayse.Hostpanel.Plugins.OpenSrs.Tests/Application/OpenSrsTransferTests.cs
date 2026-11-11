@@ -16,7 +16,11 @@ public sealed class OpenSrsTransferTests
     /// <returns>The context.</returns>
     private static RegistrarTransferContext Context(string name = "moved.example")
     {
-        return new RegistrarTransferContext(OpenSrsHarness.Connection(), name, EppCode, true,
+        return new RegistrarTransferContext(
+            OpenSrsHarness.Connection(),
+            name,
+            EppCode,
+            true,
             OpenSrsHarness.SampleContact);
     }
 
@@ -62,8 +66,8 @@ public sealed class OpenSrsTransferTests
         harness.Server.Override = request => request.Action == "CHECK_TRANSFER"
             ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, attributes)) : null;
 
-        await Assert.ThrowsAsync<OpenSrsApiException>(() => harness.Plugin.TransferAsync(Context(),
-            CancellationToken.None));
+        await Assert.ThrowsAsync<OpenSrsApiException>(
+            () => harness.Plugin.TransferAsync(Context(), CancellationToken.None));
         Assert.Equal(0, harness.Server.Count("SW_REGISTER"));
     }
 
@@ -95,8 +99,8 @@ public sealed class OpenSrsTransferTests
         var refused = await blocked.Plugin.TransferAsync(Context(), CancellationToken.None);
 
         Assert.Equal(RegistrarRefusalReason.TransferNotAllowed, refused.Reason);
-        await Assert.ThrowsAsync<OpenSrsApiException>(() => unknown.Plugin.TransferAsync(Context(),
-            CancellationToken.None));
+        await Assert.ThrowsAsync<OpenSrsApiException>(
+            () => unknown.Plugin.TransferAsync(Context(), CancellationToken.None));
     }
 
     /// <summary>The pending order turns into an active one when the domain arrives, with its expiry.</summary>
@@ -106,10 +110,12 @@ public sealed class OpenSrsTransferTests
         var harness = new OpenSrsHarness(new FakeOpenSrsServer());
         await harness.Plugin.TransferAsync(Context(), CancellationToken.None);
 
-        var waiting = await harness.Plugin.CheckDomainActiveAsync(OpenSrsHarness.DomainContext("moved.example"),
+        var waiting = await harness.Plugin.CheckDomainActiveAsync(
+            OpenSrsHarness.DomainContext("moved.example"),
             CancellationToken.None);
         harness.Server.AddDomain("moved.example");
-        var arrived = await harness.Plugin.CheckDomainActiveAsync(OpenSrsHarness.DomainContext("moved.example"),
+        var arrived = await harness.Plugin.CheckDomainActiveAsync(
+            OpenSrsHarness.DomainContext("moved.example"),
             CancellationToken.None);
 
         Assert.True(waiting.Value?.RequiresPolling);
@@ -124,7 +130,8 @@ public sealed class OpenSrsTransferTests
         var harness = new OpenSrsHarness(new FakeOpenSrsServer());
         harness.Server.TransferStatus["moved.example"] = "pending_registry";
 
-        var result = await harness.Plugin.CancelTransferAsync(OpenSrsHarness.DomainContext("moved.example"),
+        var result = await harness.Plugin.CancelTransferAsync(
+            OpenSrsHarness.DomainContext("moved.example"),
             CancellationToken.None);
 
         Assert.Equal(RegistrarRefusalReason.TransferNotAllowed, result.Reason);
@@ -138,11 +145,13 @@ public sealed class OpenSrsTransferTests
         var harness = new OpenSrsHarness(new FakeOpenSrsServer());
         harness.Server.TransferStatus["moved.example"] = "pending_owner";
 
-        var result = await harness.Plugin.CancelTransferAsync(OpenSrsHarness.DomainContext("moved.example"),
+        var result = await harness.Plugin.CancelTransferAsync(
+            OpenSrsHarness.DomainContext("moved.example"),
             CancellationToken.None);
 
         Assert.Equal(PanelOperationOutcome.Succeeded, result.Outcome);
-        Assert.Equal(FakeOpenSrsServer.Username, harness.Server.Requests.Single(request
-            => request.Action == "CANCEL_TRANSFER").Attributes.Text("reseller"));
+        Assert.Equal(
+            FakeOpenSrsServer.Username,
+            harness.Server.Requests.Single(request => request.Action == "CANCEL_TRANSFER").Attributes.Text("reseller"));
     }
 }

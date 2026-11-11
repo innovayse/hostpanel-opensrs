@@ -22,10 +22,12 @@ public sealed class OpenSrsReplyReaderTests
     [Fact]
     public void Lookup_PublishedAnswers_AreClassified()
     {
-        Assert.Equal(OpenSrsLookupOutcome.Available, OpenSrsReplyReader.Lookup(Reply(true, 210,
-            OpenSrsAssoc.Empty.With("status", "available"))));
-        Assert.Equal(OpenSrsLookupOutcome.Taken, OpenSrsReplyReader.Lookup(Reply(true, 211,
-            OpenSrsAssoc.Empty.With("status", "taken"))));
+        Assert.Equal(
+            OpenSrsLookupOutcome.Available,
+            OpenSrsReplyReader.Lookup(Reply(true, 210, OpenSrsAssoc.Empty.With("status", "available"))));
+        Assert.Equal(
+            OpenSrsLookupOutcome.Taken,
+            OpenSrsReplyReader.Lookup(Reply(true, 211, OpenSrsAssoc.Empty.With("status", "taken"))));
         Assert.Equal(OpenSrsLookupOutcome.WaitingRegistration, OpenSrsReplyReader.Lookup(Reply(true, 221)));
         Assert.Equal(OpenSrsLookupOutcome.NotServiced, OpenSrsReplyReader.Lookup(Reply(false, 701)));
     }
@@ -43,8 +45,9 @@ public sealed class OpenSrsReplyReaderTests
     [Fact]
     public void Lookup_ContradictionOrUnknownCode_IsUndecided()
     {
-        Assert.Equal(OpenSrsLookupOutcome.Undecided, OpenSrsReplyReader.Lookup(Reply(true, 210,
-            OpenSrsAssoc.Empty.With("status", "taken"))));
+        Assert.Equal(
+            OpenSrsLookupOutcome.Undecided,
+            OpenSrsReplyReader.Lookup(Reply(true, 210, OpenSrsAssoc.Empty.With("status", "taken"))));
         Assert.Equal(OpenSrsLookupOutcome.Undecided, OpenSrsReplyReader.Lookup(Reply(true, 210)));
         Assert.Equal(OpenSrsLookupOutcome.Undecided, OpenSrsReplyReader.Lookup(Reply(false, 400)));
         Assert.Equal(OpenSrsLookupOutcome.Undecided, OpenSrsReplyReader.Lookup(Reply(true, 300)));
@@ -58,12 +61,15 @@ public sealed class OpenSrsReplyReaderTests
     {
         Assert.Equal(OpenSrsRegistrationOutcome.Completed, OpenSrsReplyReader.Registration(Reply(true, 200)));
         Assert.Equal(OpenSrsRegistrationOutcome.Pending, OpenSrsReplyReader.Registration(Reply(true, 250)));
-        Assert.Equal(OpenSrsRegistrationOutcome.Pending, OpenSrsReplyReader.Registration(Reply(true, 200,
-            OpenSrsAssoc.Empty.With("async_reason", "general"))));
-        Assert.Equal(OpenSrsRegistrationOutcome.Queued, OpenSrsReplyReader.Registration(Reply(true, 200,
-            OpenSrsAssoc.Empty.With("forced_pending", "1"))));
-        Assert.Equal(OpenSrsRegistrationOutcome.Completed, OpenSrsReplyReader.Registration(Reply(true, 200,
-            OpenSrsAssoc.Empty.With("forced_pending", "0"))));
+        Assert.Equal(
+            OpenSrsRegistrationOutcome.Pending,
+            OpenSrsReplyReader.Registration(Reply(true, 200, OpenSrsAssoc.Empty.With("async_reason", "general"))));
+        Assert.Equal(
+            OpenSrsRegistrationOutcome.Queued,
+            OpenSrsReplyReader.Registration(Reply(true, 200, OpenSrsAssoc.Empty.With("forced_pending", "1"))));
+        Assert.Equal(
+            OpenSrsRegistrationOutcome.Completed,
+            OpenSrsReplyReader.Registration(Reply(true, 200, OpenSrsAssoc.Empty.With("forced_pending", "0"))));
         Assert.Equal(OpenSrsRegistrationOutcome.Rejected, OpenSrsReplyReader.Registration(Reply(false, 440)));
         Assert.Equal(OpenSrsRegistrationOutcome.Undecided, OpenSrsReplyReader.Registration(Reply(true, 300)));
     }
@@ -77,8 +83,8 @@ public sealed class OpenSrsReplyReaderTests
         Assert.True(OpenSrsReplyReader.PrivacyEnabled(Reply(true, 200, OpenSrsAssoc.Empty.With("state", "enabled"))));
         Assert.True(OpenSrsReplyReader.PrivacyEnabled(Reply(true, 200, OpenSrsAssoc.Empty.With("state", "enabling"))));
         Assert.False(OpenSrsReplyReader.PrivacyEnabled(Reply(true, 200, OpenSrsAssoc.Empty.With("state", "disabled"))));
-        Assert.False(OpenSrsReplyReader.PrivacyEnabled(Reply(true, 200, OpenSrsAssoc.Empty.With("state",
-            "disabling"))));
+        Assert.False(
+            OpenSrsReplyReader.PrivacyEnabled(Reply(true, 200, OpenSrsAssoc.Empty.With("state", "disabling"))));
         Assert.Null(OpenSrsReplyReader.PrivacyEnabled(Reply(true, 200, OpenSrsAssoc.Empty.With("state", "unknown"))));
         Assert.Null(OpenSrsReplyReader.PrivacyEnabled(Reply(false, 400)));
     }
@@ -104,10 +110,10 @@ public sealed class OpenSrsReplyReaderTests
     [Fact]
     public void TransferState_Statuses_AreRead()
     {
-        var pending = OpenSrsTransferState.From(Reply(true, 200, OpenSrsAssoc.Empty.With("status",
-            "pending_registry").With("transferrable", "0")));
-        var open = OpenSrsTransferState.From(Reply(true, 200, OpenSrsAssoc.Empty.With("status",
-            "undef").With("transferrable", "1")));
+        var pending = OpenSrsTransferState.From(
+            Reply(true, 200, OpenSrsAssoc.Empty.With("status", "pending_registry").With("transferrable", "0")));
+        var open = OpenSrsTransferState.From(
+            Reply(true, 200, OpenSrsAssoc.Empty.With("status", "undef").With("transferrable", "1")));
 
         Assert.NotNull(pending);
         Assert.True(pending.IsPending);

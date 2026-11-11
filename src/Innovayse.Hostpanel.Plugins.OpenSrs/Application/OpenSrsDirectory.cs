@@ -18,18 +18,18 @@ internal sealed class OpenSrsDirectory
     }
 
     /// <summary>
-    /// Reads everything about a domain. A domain is held only when OpenSRS says it is under the reseller profile, or,
-    /// for a
-    /// refusal, only when the response code says the domain is not the reseller's or does not exist; any other answer
-    /// is
-    /// not taken for "not held".
+    /// Reads everything about a domain. A domain is held only when OpenSRS says it is under
+    /// the reseller profile, or, for a refusal, only when the response code says the domain
+    /// is not the reseller's or does not exist; any other answer is not taken for "not held".
     /// </summary>
     /// <param name="connection">The account to ask as.</param>
     /// <param name="name">The domain.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>What OpenSRS reports, or <see langword="null"/> when the reseller does not hold the domain.</returns>
     /// <exception cref="OpenSrsApiException">The answer is neither of the above.</exception>
-    public async Task<OpenSrsDomainInfo?> FindAsync(OpenSrsConnection connection, OpenSrsDomainName name,
+    public async Task<OpenSrsDomainInfo?> FindAsync(
+        OpenSrsConnection connection,
+        OpenSrsDomainName name,
         CancellationToken ct)
     {
         var command = OpenSrsCommands.Get(name, OpenSrsGetType.AllInfo);
@@ -40,8 +40,11 @@ internal sealed class OpenSrsDirectory
             return info.IsSponsored ? info : null;
         }
 
-        if (!reply.IsSuccess && reply.IsAnyOf(OpenSrsResponseCode.InvalidData, OpenSrsResponseCode.ObjectMissing,
-            OpenSrsResponseCode.TldNotServiced))
+        if (!reply.IsSuccess
+            && reply.IsAnyOf(
+                OpenSrsResponseCode.InvalidData,
+                OpenSrsResponseCode.ObjectMissing,
+                OpenSrsResponseCode.TldNotServiced))
         {
             return null;
         }

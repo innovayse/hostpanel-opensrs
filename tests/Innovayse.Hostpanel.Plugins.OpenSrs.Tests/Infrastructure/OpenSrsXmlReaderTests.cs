@@ -12,8 +12,8 @@ public sealed class OpenSrsXmlReaderTests
     /// <returns>The document body, without a prolog.</returns>
     private static string Envelope(string items)
     {
-        return "<OPS_envelope><header><version>0.9</version></header><body><data_block>"
-            + "<dt_assoc>" + items + "</dt_assoc></data_block></body></OPS_envelope>";
+        return "<OPS_envelope><header><version>0.9</version></header><body><data_block><dt_assoc>" + items
+            + "</dt_assoc></data_block></body></OPS_envelope>";
     }
 
     /// <summary>The items of a successful answer.</summary>
@@ -45,8 +45,10 @@ public sealed class OpenSrsXmlReaderTests
     public void Read_DoctypeWithAnEntity_IsMalformed()
     {
         const string hostile = "<?xml version='1.0'?><!DOCTYPE OPS_envelope [<!ENTITY secret \"EXPANDED\">]>";
-        var text = hostile + Envelope("<item key=\"is_success\">1</item><item key=\"response_code\">200</item>"
-            + "<item key=\"x\">&secret;</item>");
+        var text = hostile
+            + Envelope(
+                "<item key=\"is_success\">1</item><item key=\"response_code\">200</item><item "
+                    + "key=\"x\">&secret;</item>");
 
         var failure = Assert.Throws<OpenSrsApiException>(() => OpenSrsXmlReader.Read(text));
 
@@ -58,11 +60,12 @@ public sealed class OpenSrsXmlReaderTests
     [Fact]
     public void Read_DoctypeWithAnExternalSystem_IsMalformed()
     {
-        var text = "<?xml version='1.0'?>"
-            + "<!DOCTYPE OPS_envelope SYSTEM 'http://attacker.example.test/x.dtd'>" + Envelope(Success);
+        var text = "<?xml version='1.0'?><!DOCTYPE OPS_envelope SYSTEM 'http://attacker.example.test/x.dtd'>"
+            + Envelope(Success);
 
-        Assert.Equal(OpenSrsApiFailure.Malformed, Assert.Throws<OpenSrsApiException>(()
-            => OpenSrsXmlReader.Read(text)).Failure);
+        Assert.Equal(
+            OpenSrsApiFailure.Malformed,
+            Assert.Throws<OpenSrsApiException>(() => OpenSrsXmlReader.Read(text)).Failure);
     }
 
     /// <summary>Nested values, scalars and arrays are read into the tree.</summary>
@@ -70,9 +73,9 @@ public sealed class OpenSrsXmlReaderTests
     public void Read_NestedValues_AreRead()
     {
         var items = Success
-            + "<item key=\"attributes\"><dt_assoc><item key=\"a\">x</item><item key=\"list\"><dt_array>"
-                + "<item key=\"0\">p</item><item key=\"1\"><dt_assoc><item key=\"k\">v</item></dt_assoc></item>"
-                    + "</dt_array></item><item key=\"empty\"></item></dt_assoc></item>";
+            + "<item key=\"attributes\"><dt_assoc><item key=\"a\">x</item><item key=\"list\"><dt_array><item "
+            + "key=\"0\">p</item><item key=\"1\"><dt_assoc><item key=\"k\">v</item></dt_assoc></item></dt_array>"
+            + "</item><item key=\"empty\"></item></dt_assoc></item>";
 
         var reply = OpenSrsXmlReader.Read(Envelope(items));
 
@@ -100,33 +103,38 @@ public sealed class OpenSrsXmlReaderTests
     [InlineData("<OPS_envelope><header>")]
     [InlineData("<html><body>Bad gateway</body></html>")]
     [InlineData("<OPS_envelope><header/><body/></OPS_envelope>")]
-    [InlineData("<OPS_envelope><header/><body><data_block><dt_assoc><item key=\"response_code\">200</item>"
-        + "</dt_assoc></data_block></body></OPS_envelope>")]
-    [InlineData("<OPS_envelope><header/><body><data_block><dt_assoc><item key=\"is_success\">maybe</item>"
-        + "<item key=\"response_code\">200</item></dt_assoc></data_block></body></OPS_envelope>")]
-    [InlineData("<OPS_envelope><header/><body><data_block><dt_assoc><item key=\"is_success\">1</item>"
-        + "<item key=\"response_code\">two hundred</item></dt_assoc></data_block></body></OPS_envelope>")]
-    [InlineData("<OPS_envelope><header/><body><data_block><dt_scalar>text</dt_scalar></data_block></body></OPS_envelo" +
-        "pe>")]
+    [InlineData(
+        "<OPS_envelope><header/><body><data_block><dt_assoc><item key=\"response_code\">200</item></dt_assoc>"
+            + "</data_block></body></OPS_envelope>")]
+    [InlineData(
+        "<OPS_envelope><header/><body><data_block><dt_assoc><item key=\"is_success\">maybe</item><item "
+            + "key=\"response_code\">200</item></dt_assoc></data_block></body></OPS_envelope>")]
+    [InlineData(
+        "<OPS_envelope><header/><body><data_block><dt_assoc><item key=\"is_success\">1</item><item "
+            + "key=\"response_code\">two hundred</item></dt_assoc></data_block></body></OPS_envelope>")]
+    [InlineData(
+        "<OPS_envelope><header/><body><data_block><dt_scalar>text</dt_scalar></data_block></body></OPS_envelope>")]
     public void Read_NotAnAnswer_IsMalformed(string text)
     {
-        Assert.Equal(OpenSrsApiFailure.Malformed, Assert.Throws<OpenSrsApiException>(()
-            => OpenSrsXmlReader.Read(text)).Failure);
+        Assert.Equal(
+            OpenSrsApiFailure.Malformed,
+            Assert.Throws<OpenSrsApiException>(() => OpenSrsXmlReader.Read(text)).Failure);
     }
 
     /// <summary>An item name that repeats, an item without a name and attributes that are text are malformed.</summary>
     /// <param name="items">The items of the top level associative array.</param>
     [Theory]
-    [InlineData("<item key=\"is_success\">1</item><item key=\"is_success\">1</item>"
-        + "<item key=\"response_code\">200</item>")]
+    [InlineData(
+        "<item key=\"is_success\">1</item><item key=\"is_success\">1</item><item key=\"response_code\">200</item>")]
     [InlineData("<item key=\"is_success\">1</item><item key=\"response_code\">200</item><item>no name</item>")]
-    [InlineData("<item key=\"is_success\">1</item><item key=\"response_code\">200</item>"
-        + "<item key=\"attributes\">text</item>")]
+    [InlineData(
+        "<item key=\"is_success\">1</item><item key=\"response_code\">200</item><item key=\"attributes\">text</item>")]
     [InlineData("<item key=\"is_success\">1</item><item key=\"response_code\">200</item><other/>")]
     public void Read_BrokenItems_AreMalformed(string items)
     {
-        Assert.Equal(OpenSrsApiFailure.Malformed, Assert.Throws<OpenSrsApiException>(()
-            => OpenSrsXmlReader.Read(Envelope(items))).Failure);
+        Assert.Equal(
+            OpenSrsApiFailure.Malformed,
+            Assert.Throws<OpenSrsApiException>(() => OpenSrsXmlReader.Read(Envelope(items))).Failure);
     }
 
     /// <summary>Values nested deeper than the limit are malformed.</summary>
@@ -136,7 +144,8 @@ public sealed class OpenSrsXmlReaderTests
         var deep = string.Concat(Enumerable.Repeat("<item key=\"n\"><dt_assoc>", OpenSrsLimits.MaxValueDepth + 2))
             + string.Concat(Enumerable.Repeat("</dt_assoc></item>", OpenSrsLimits.MaxValueDepth + 2));
 
-        Assert.Equal(OpenSrsApiFailure.Malformed, Assert.Throws<OpenSrsApiException>(()
-            => OpenSrsXmlReader.Read(Envelope(Success + deep))).Failure);
+        Assert.Equal(
+            OpenSrsApiFailure.Malformed,
+            Assert.Throws<OpenSrsApiException>(() => OpenSrsXmlReader.Read(Envelope(Success + deep))).Failure);
     }
 }

@@ -3,9 +3,8 @@ using System.Text;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 
 /// <summary>
-/// The account a command is sent as, with the address it is sent to. The key signs every command, so it is a secret,
-/// and
-/// the user name can be an e-mail address: the generated <c>ToString</c> prints neither.
+/// The account a command is sent as, with the address it is sent to. The key signs every command, so it
+/// is a secret, and the user name can be an e-mail address: the generated <c>ToString</c> prints neither.
 /// </summary>
 /// <param name="Username">The reseller user name.</param>
 /// <param name="Key">The reseller API key. Secret.</param>

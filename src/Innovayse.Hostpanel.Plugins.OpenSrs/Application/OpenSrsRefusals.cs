@@ -5,19 +5,19 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 
 /// <summary>
-/// Chooses the reason of a refusal from the response code and the kind of command. Only codes the response code list
-/// gives
-/// a clear meaning are mapped; every other code is left to the caller, who throws. The text of the answer is never
-/// read,
-/// because it can echo what the caller sent.
+/// Chooses the reason of a refusal from the response code and the kind of command. Only codes the
+/// response code list gives a clear meaning are mapped; every other code is left to the caller,
+/// who throws. The text of the answer is never read, because it can echo what the caller sent.
 /// </summary>
 internal static class OpenSrsRefusals
 {
     /// <summary>Chooses the reason of a refusal.</summary>
     /// <param name="scope">The kind of command that was refused.</param>
     /// <param name="reply">The answer.</param>
-    /// <returns>The reason, or <see langword="null"/> when the answer is a success or the code has no clear meaning for
-    /// the scope.</returns>
+    /// <returns>
+    /// The reason, or <see langword="null"/> when the answer is
+    /// a success or the code has no clear meaning for the scope.
+    /// </returns>
     public static RegistrarRefusalReason? For(OpenSrsRefusalScope scope, OpenSrsReply reply)
     {
         if (reply.IsSuccess)

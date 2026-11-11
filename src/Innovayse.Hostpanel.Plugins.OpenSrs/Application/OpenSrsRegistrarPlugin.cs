@@ -13,8 +13,7 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 /// <summary>
 /// OpenSRS as a domain registrar plugin. This is the entry point named in <c>plugin.json</c>: it implements
 /// <see cref="IRegistrarOperationsPlugin"/> over the OpenSRS XML API and is the one place that composes the
-/// Infrastructure
-/// client, since the host builds the plugin from its configuration and the transport.
+/// Infrastructure client, since the host builds the plugin from its configuration and the transport.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -22,21 +21,18 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 /// normalized name (lower case, ASCII).
 /// </para>
 /// <para>
-/// <b>Fail closed.</b> A refusal is an outcome only when the response code, or a structured field, gives it a clear
-/// meaning. Every other answer, every transient code and every transport failure throws, and the host retries, which is
-/// safe
-/// because each operation reads what OpenSRS holds before it acts. An order that OpenSRS queued instead of carrying out
-/// is
-/// never reported as done.
+/// <b>Fail closed.</b> A refusal is an outcome only when the response code, or a structured field,
+/// gives it a clear meaning. Every other answer, every transient code and every transport failure
+/// throws, and the host retries, which is safe because each operation reads what OpenSRS holds
+/// before it acts. An order that OpenSRS queued instead of carrying out is never reported as done.
 /// </para>
 /// <para>
 /// <b>Not implemented.</b> The DNS zone records and the price list answer
-/// <see cref="PanelOperationOutcome.NotSupported"/>: OpenSRS keeps no TTL per record and has no list of prices per top
-/// level
-/// domain, and its zone call replaces the whole zone, which the plugin does not do blind. E-mail forwarding, the DNS
-/// management switch and the WHOIS lookup are separate optional interfaces that this plugin does not implement, because
-/// the
-/// OpenSRS domain API has no command for the first and the last, and the switch is not offered without the records.
+/// <see cref="PanelOperationOutcome.NotSupported"/>: OpenSRS keeps no TTL per record and has no
+/// list of prices per top level domain, and its zone call replaces the whole zone, which the plugin
+/// does not do blind. E-mail forwarding, the DNS management switch and the WHOIS lookup are
+/// separate optional interfaces that this plugin does not implement, because the OpenSRS domain API
+/// has no command for the first and the last, and the switch is not offered without the records.
 /// </para>
 /// </remarks>
 public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOperationsPlugin
@@ -57,12 +53,17 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
     private readonly OpenSrsConnectionTester _tester;
 
     /// <summary>Initializes the plugin; called by the plugin activator via ActivatorUtilities.</summary>
-    /// <param name="configuration">Composed configuration carrying the integration settings; the account of a call
-    /// arrives in the call, so the plugin reads none.</param>
+    /// <param name="configuration">
+    /// Composed configuration carrying the integration settings; the
+    /// account of a call arrives in the call, so the plugin reads none.
+    /// </param>
     /// <param name="logger">Records failures by command and number, never by domain, contact or key.</param>
-    /// <param name="transport">The host's door to the network; every request to OpenSRS is sent on a client it
-    /// creates.</param>
-    public OpenSrsRegistrarPlugin(IConfiguration configuration, ILogger<OpenSrsRegistrarPlugin> logger,
+    /// <param name="transport">
+    /// The host's door to the network; every request to OpenSRS is sent on a client it creates.
+    /// </param>
+    public OpenSrsRegistrarPlugin(
+        IConfiguration configuration,
+        ILogger<OpenSrsRegistrarPlugin> logger,
         IPanelTransport transport)
         : base(PluginId, configuration, logger)
     {
@@ -76,15 +77,17 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<RegistrarAvailability,
-        RegistrarRefusalReason>> CheckAvailabilityAsync(RegistrarAvailabilityContext context, CancellationToken ct)
+    public Task<ValueResult<RegistrarAvailability, RegistrarRefusalReason>> CheckAvailabilityAsync(
+        RegistrarAvailabilityContext context,
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
         return _orders.CheckAvailabilityAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> RegisterAsync(RegistrarRegisterContext context,
+    public Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> RegisterAsync(
+        RegistrarRegisterContext context,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -92,7 +95,8 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> TransferAsync(RegistrarTransferContext context,
+    public Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> TransferAsync(
+        RegistrarTransferContext context,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -100,7 +104,8 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> RenewAsync(RegistrarRenewContext context,
+    public Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> RenewAsync(
+        RegistrarRenewContext context,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -108,15 +113,17 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<RegistrarOrder,
-        RegistrarRefusalReason>> CheckDomainActiveAsync(RegistrarDomainContext context, CancellationToken ct)
+    public Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> CheckDomainActiveAsync(
+        RegistrarDomainContext context,
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
         return _orders.CheckDomainActiveAsync(context, ct);
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> CancelTransferAsync(RegistrarDomainContext context,
+    public Task<OperationResult<RegistrarRefusalReason>> CancelTransferAsync(
+        RegistrarDomainContext context,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -124,7 +131,8 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> InitiateOutgoingTransferAsync(RegistrarDomainContext context,
+    public Task<OperationResult<RegistrarRefusalReason>> InitiateOutgoingTransferAsync(
+        RegistrarDomainContext context,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -132,7 +140,8 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<RegistrarEppCode, RegistrarRefusalReason>> GetEppCodeAsync(RegistrarDomainContext context,
+    public Task<ValueResult<RegistrarEppCode, RegistrarRefusalReason>> GetEppCodeAsync(
+        RegistrarDomainContext context,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -140,7 +149,8 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> SetNameserversAsync(RegistrarNameserversContext context,
+    public Task<OperationResult<RegistrarRefusalReason>> SetNameserversAsync(
+        RegistrarNameserversContext context,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -148,7 +158,8 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> SetAutoRenewAsync(RegistrarFlagContext context,
+    public Task<OperationResult<RegistrarRefusalReason>> SetAutoRenewAsync(
+        RegistrarFlagContext context,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -156,7 +167,8 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> SetWhoisPrivacyAsync(RegistrarFlagContext context,
+    public Task<OperationResult<RegistrarRefusalReason>> SetWhoisPrivacyAsync(
+        RegistrarFlagContext context,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -164,7 +176,8 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> SetRegistrarLockAsync(RegistrarFlagContext context,
+    public Task<OperationResult<RegistrarRefusalReason>> SetRegistrarLockAsync(
+        RegistrarFlagContext context,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -172,7 +185,8 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<RegistrarContact, RegistrarRefusalReason>> GetContactAsync(RegistrarDomainContext context,
+    public Task<ValueResult<RegistrarContact, RegistrarRefusalReason>> GetContactAsync(
+        RegistrarDomainContext context,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -180,7 +194,8 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> SetContactAsync(RegistrarContactContext context,
+    public Task<OperationResult<RegistrarRefusalReason>> SetContactAsync(
+        RegistrarContactContext context,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -188,15 +203,17 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<IReadOnlyList<RegistrarDnsRecord>,
-        RegistrarRefusalReason>> GetDnsRecordsAsync(RegistrarDomainContext context, CancellationToken ct)
+    public Task<ValueResult<IReadOnlyList<RegistrarDnsRecord>, RegistrarRefusalReason>> GetDnsRecordsAsync(
+        RegistrarDomainContext context,
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
         return Task.FromResult(ValueResult<IReadOnlyList<RegistrarDnsRecord>, RegistrarRefusalReason>.NotSupported());
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> AddDnsRecordAsync(RegistrarDnsRecordContext context,
+    public Task<OperationResult<RegistrarRefusalReason>> AddDnsRecordAsync(
+        RegistrarDnsRecordContext context,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -204,7 +221,8 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> UpdateDnsRecordAsync(RegistrarDnsRecordUpdateContext context,
+    public Task<OperationResult<RegistrarRefusalReason>> UpdateDnsRecordAsync(
+        RegistrarDnsRecordUpdateContext context,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -212,7 +230,8 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
     }
 
     /// <inheritdoc/>
-    public Task<OperationResult<RegistrarRefusalReason>> DeleteDnsRecordAsync(RegistrarDnsRecordRemovalContext context,
+    public Task<OperationResult<RegistrarRefusalReason>> DeleteDnsRecordAsync(
+        RegistrarDnsRecordRemovalContext context,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -220,15 +239,17 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
     }
 
     /// <inheritdoc/>
-    public Task<ValueResult<IReadOnlyList<RegistrarTldPricing>,
-        RegistrarRefusalReason>> GetTldPricingAsync(RegistrarPricingContext context, CancellationToken ct)
+    public Task<ValueResult<IReadOnlyList<RegistrarTldPricing>, RegistrarRefusalReason>> GetTldPricingAsync(
+        RegistrarPricingContext context,
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
         return Task.FromResult(ValueResult<IReadOnlyList<RegistrarTldPricing>, RegistrarRefusalReason>.NotSupported());
     }
 
     /// <inheritdoc/>
-    public Task<PanelConnectionTestResult> TestConnectionAsync(RegistrarTestConnectionContext context,
+    public Task<PanelConnectionTestResult> TestConnectionAsync(
+        RegistrarTestConnectionContext context,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);

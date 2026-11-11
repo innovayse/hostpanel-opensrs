@@ -38,8 +38,8 @@ public sealed class OpenSrsContactTests
             .With("expiredate", "2027-03-04 12:00:00")
             .With("auto_renew", "0")
             .With("let_expire", "0");
-        harness.Server.Override = request => request.Action == "GET" ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true,
-            attributes)) : null;
+        harness.Server.Override = request => request.Action == "GET"
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, attributes)) : null;
 
         var result = await harness.Plugin.GetContactAsync(OpenSrsHarness.DomainContext(), CancellationToken.None);
 
@@ -54,12 +54,13 @@ public sealed class OpenSrsContactTests
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 
-        var result = await harness.Plugin.SetContactAsync(Change(OpenSrsHarness
-            .SampleContact with { City = "Another City" }), CancellationToken.None);
+        var result = await harness.Plugin.SetContactAsync(
+            Change(OpenSrsHarness.SampleContact with { City = "Another City" }),
+            CancellationToken.None);
 
         Assert.Equal(PanelOperationOutcome.Succeeded, result.Outcome);
-        var set = harness.Server.Requests.Single(request
-            => request.Action == "MODIFY").Attributes.Assoc("contact_set")!;
+        var set = harness.Server.Requests.Single(
+            request => request.Action == "MODIFY").Attributes.Assoc("contact_set")!;
         Assert.Equal("Another City", set.Assoc("owner")!.Text("city"));
         Assert.Equal(2, set.List("also_apply_to")!.Items.Count);
     }
@@ -70,8 +71,9 @@ public sealed class OpenSrsContactTests
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 
-        var result = await harness.Plugin.SetContactAsync(Change(OpenSrsHarness
-            .SampleContact with { FirstName = " Example ", Address2 = "  " }), CancellationToken.None);
+        var result = await harness.Plugin.SetContactAsync(
+            Change(OpenSrsHarness.SampleContact with { FirstName = " Example ", Address2 = "  " }),
+            CancellationToken.None);
 
         Assert.Equal(PanelOperationOutcome.AlreadyApplied, result.Outcome);
         Assert.Equal(0, harness.Server.Count("MODIFY"));
@@ -87,8 +89,9 @@ public sealed class OpenSrsContactTests
             ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, OpenSrsAssoc.Empty.With("details", details)))
             : null;
 
-        var result = await harness.Plugin.SetContactAsync(Change(OpenSrsHarness
-            .SampleContact with { City = "Another City" }), CancellationToken.None);
+        var result = await harness.Plugin.SetContactAsync(
+            Change(OpenSrsHarness.SampleContact with { City = "Another City" }),
+            CancellationToken.None);
 
         Assert.Equal(RegistrarRefusalReason.ContactInvalid, result.Reason);
     }
@@ -100,17 +103,17 @@ public sealed class OpenSrsContactTests
     public async Task SetContact_TopLevelRefusalOrMissingDetails_ClassifiedOrThrows()
     {
         var refused = OpenSrsHarness.WithHeldDomain();
-        refused.Server.Override = request => request.Action == "MODIFY" ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(420,
-            false, null)) : null;
+        refused.Server.Override = request => request.Action == "MODIFY"
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(420, false, null)) : null;
         var bare = OpenSrsHarness.WithHeldDomain();
-        bare.Server.Override = request => request.Action == "MODIFY" ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true,
-            null)) : null;
+        bare.Server.Override = request => request.Action == "MODIFY"
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, null)) : null;
         var changed = OpenSrsHarness.SampleContact with { City = "Another City" };
 
         var result = await refused.Plugin.SetContactAsync(Change(changed), CancellationToken.None);
 
         Assert.Equal(RegistrarRefusalReason.ContactInvalid, result.Reason);
-        await Assert.ThrowsAsync<OpenSrsApiException>(() => bare.Plugin.SetContactAsync(Change(changed),
-            CancellationToken.None));
+        await Assert.ThrowsAsync<OpenSrsApiException>(
+            () => bare.Plugin.SetContactAsync(Change(changed), CancellationToken.None));
     }
 }

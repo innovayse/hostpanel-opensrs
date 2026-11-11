@@ -4,8 +4,8 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 
 /// <summary>
-/// Builds the commands the plugin sends to OpenSRS. It holds no logic of the plugin: it only names things the way
-/// OpenSRS expects.
+/// Builds the commands the plugin sends to OpenSRS. It holds no logic
+/// of the plugin: it only names things the way OpenSRS expects.
 /// </summary>
 internal static class OpenSrsCommands
 {
@@ -23,8 +23,10 @@ internal static class OpenSrsCommands
     /// <returns>The command.</returns>
     public static OpenSrsCommand Get(OpenSrsDomainName domain, OpenSrsGetType type)
     {
-        return new OpenSrsCommand(OpenSrsAction.Get, OpenSrsObject.Domain, OnDomain(domain).With(OpenSrsKeys.Type,
-            OpenSrsWireNames.For(type)));
+        return new OpenSrsCommand(
+            OpenSrsAction.Get,
+            OpenSrsObject.Domain,
+            OnDomain(domain).With(OpenSrsKeys.Type, OpenSrsWireNames.For(type)));
     }
 
     /// <summary>Builds the order of a new registration, carried out at once.</summary>
@@ -32,8 +34,9 @@ internal static class OpenSrsCommands
     /// <param name="years">The registration period in years.</param>
     /// <param name="whoisPrivacy">Whether WHOIS privacy starts with the registration.</param>
     /// <param name="autoRenew">Whether OpenSRS renews the domain by itself.</param>
-    /// <param name="nameservers">The nameservers to delegate to, in order, or an empty list for the reseller's
-    /// own.</param>
+    /// <param name="nameservers">
+    /// The nameservers to delegate to, in order, or an empty list for the reseller's own.
+    /// </param>
     /// <param name="contact">The contact of the registrant, in the form of OpenSRS.</param>
     /// <param name="username">The user name of the registrant profile the order creates.</param>
     /// <param name="password">The password of the registrant profile the order creates. Secret.</param>
@@ -118,7 +121,9 @@ internal static class OpenSrsCommands
     /// <returns>The command.</returns>
     public static OpenSrsCommand CheckTransfer(OpenSrsDomainName domain)
     {
-        return new OpenSrsCommand(OpenSrsAction.CheckTransfer, OpenSrsObject.Domain,
+        return new OpenSrsCommand(
+            OpenSrsAction.CheckTransfer,
+            OpenSrsObject.Domain,
             OnDomain(domain).With(OpenSrsKeys.CheckStatus, OpenSrsScalar.Flag(true)));
     }
 
@@ -128,7 +133,9 @@ internal static class OpenSrsCommands
     /// <returns>The command.</returns>
     public static OpenSrsCommand CancelTransfer(OpenSrsDomainName domain, string reseller)
     {
-        return new OpenSrsCommand(OpenSrsAction.CancelTransfer, OpenSrsObject.Transfer,
+        return new OpenSrsCommand(
+            OpenSrsAction.CancelTransfer,
+            OpenSrsObject.Transfer,
             OnDomain(domain).With(OpenSrsKeys.Reseller, reseller));
     }
 
@@ -138,8 +145,9 @@ internal static class OpenSrsCommands
     /// <returns>The command.</returns>
     public static OpenSrsCommand SetLock(OpenSrsDomainName domain, bool locked)
     {
-        return Modify(domain, OpenSrsModifyData.Status).With(OpenSrsKeys.LockState,
-            OpenSrsScalar.Flag(locked)).ToCommand();
+        return Modify(
+            domain,
+            OpenSrsModifyData.Status).With(OpenSrsKeys.LockState, OpenSrsScalar.Flag(locked)).ToCommand();
     }
 
     /// <summary>Builds the change of the renewal flags of a domain.</summary>
@@ -174,8 +182,8 @@ internal static class OpenSrsCommands
     /// <returns>The command.</returns>
     public static OpenSrsCommand SetContact(OpenSrsDomainName domain, OpenSrsAssoc contact)
     {
-        var alsoApplyTo = new OpenSrsList([new OpenSrsScalar(OpenSrsKeys.ContactAdmin),
-            new OpenSrsScalar(OpenSrsKeys.ContactBilling)]);
+        var alsoApplyTo = new OpenSrsList(
+            [new OpenSrsScalar(OpenSrsKeys.ContactAdmin), new OpenSrsScalar(OpenSrsKeys.ContactBilling)]);
         var contactSet = OpenSrsAssoc.Empty
             .With(OpenSrsKeys.ContactOwner, contact)
             .With(OpenSrsKeys.AlsoApplyTo, alsoApplyTo);

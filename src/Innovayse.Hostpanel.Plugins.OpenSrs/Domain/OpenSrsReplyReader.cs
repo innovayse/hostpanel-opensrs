@@ -76,8 +76,10 @@ internal static class OpenSrsReplyReader
 
     /// <summary>Reads whether WHOIS privacy is on, or is being switched on.</summary>
     /// <param name="reply">The answer to a WHOIS privacy query.</param>
-    /// <returns><see langword="true"/> for enabled or enabling, <see langword="false"/> for disabled or disabling and
-    /// <see langword="null"/> when the answer is not a success or says something else.</returns>
+    /// <returns>
+    /// <see langword="true"/> for enabled or enabling, <see langword="false"/> for disabled or
+    /// disabling and <see langword="null"/> when the answer is not a success or says something else.
+    /// </returns>
     public static bool? PrivacyEnabled(OpenSrsReply reply)
     {
         if (!reply.IsOk)
@@ -95,8 +97,10 @@ internal static class OpenSrsReplyReader
 
     /// <summary>Reads whether the orders of a domain include one that still waits.</summary>
     /// <param name="reply">The answer to the list of orders.</param>
-    /// <returns><see langword="true"/> when an order waits, <see langword="false"/> when none does and
-    /// <see langword="null"/> when the answer is not a success.</returns>
+    /// <returns>
+    /// <see langword="true"/> when an order waits, <see langword="false"/> when
+    /// none does and <see langword="null"/> when the answer is not a success.
+    /// </returns>
     public static bool? HasPendingOrder(OpenSrsReply reply)
     {
         if (!reply.IsOk)
@@ -110,7 +114,7 @@ internal static class OpenSrsReplyReader
             return false;
         }
 
-        return orders.Items.OfType<OpenSrsAssoc>().Any(order => order.Text(OpenSrsKeys.Status) is { } status
-            && PendingOrderStatuses.Contains(status));
+        return orders.Items.OfType<OpenSrsAssoc>().Any(
+            order => order.Text(OpenSrsKeys.Status) is { } status && PendingOrderStatuses.Contains(status));
     }
 }

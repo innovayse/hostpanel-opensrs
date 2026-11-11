@@ -9,8 +9,8 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Application;
 public sealed class OpenSrsUnsupportedTests
 {
     /// <summary>
-    /// The plugin implements the operations contract and none of the optional interfaces, because OpenSRS has no
-    /// command behind them.
+    /// The plugin implements the operations contract and none of the
+    /// optional interfaces, because OpenSRS has no command behind them.
     /// </summary>
     [Fact]
     public void Plugin_ImplementsOnlyTheOperationsContract()
@@ -32,15 +32,20 @@ public sealed class OpenSrsUnsupportedTests
 
         var outcomes = new[]
         {
-            (await harness.Plugin.GetDnsRecordsAsync(new RegistrarDomainContext(connection, domain),
+            (await harness.Plugin.GetDnsRecordsAsync(
+                new RegistrarDomainContext(connection, domain),
                 CancellationToken.None)).Outcome,
-            (await harness.Plugin.AddDnsRecordAsync(new RegistrarDnsRecordContext(connection, domain, record),
+            (await harness.Plugin.AddDnsRecordAsync(
+                new RegistrarDnsRecordContext(connection, domain, record),
                 CancellationToken.None)).Outcome,
-            (await harness.Plugin.UpdateDnsRecordAsync(new RegistrarDnsRecordUpdateContext(connection, domain, record,
-                record with { Value = "192.0.2.2" }), CancellationToken.None)).Outcome,
-            (await harness.Plugin.DeleteDnsRecordAsync(new RegistrarDnsRecordRemovalContext(connection, domain, record),
+            (await harness.Plugin.UpdateDnsRecordAsync(
+                new RegistrarDnsRecordUpdateContext(connection, domain, record, record with { Value = "192.0.2.2" }),
                 CancellationToken.None)).Outcome,
-            (await harness.Plugin.GetTldPricingAsync(new RegistrarPricingContext(connection),
+            (await harness.Plugin.DeleteDnsRecordAsync(
+                new RegistrarDnsRecordRemovalContext(connection, domain, record),
+                CancellationToken.None)).Outcome,
+            (await harness.Plugin.GetTldPricingAsync(
+                new RegistrarPricingContext(connection),
                 CancellationToken.None)).Outcome,
         };
 

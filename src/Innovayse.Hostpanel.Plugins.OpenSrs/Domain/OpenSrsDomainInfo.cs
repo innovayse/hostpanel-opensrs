@@ -5,14 +5,17 @@ internal sealed class OpenSrsDomainInfo
 {
     /// <summary>Initializes a new instance of the <see cref="OpenSrsDomainInfo"/> class.</summary>
     /// <param name="isSponsored">Whether the domain is held under the reseller profile.</param>
-    /// <param name="expiresAt">When the registration ends, or <see langword="null"/> when the answer has no readable
-    /// date.</param>
+    /// <param name="expiresAt">
+    /// When the registration ends, or <see langword="null"/> when the answer has no readable date.
+    /// </param>
     /// <param name="autoRenew">The automatic renewal flag, or <see langword="null"/> when the answer has none.</param>
-    /// <param name="letExpire">The flag that lets the domain expire silently, or <see langword="null"/> when the answer
-    /// has none.</param>
+    /// <param name="letExpire">
+    /// The flag that lets the domain expire silently, or <see langword="null"/> when the answer has none.
+    /// </param>
     /// <param name="nameservers">The names of the nameservers, in their order.</param>
-    /// <param name="owner">The contact of the owner in the form of OpenSRS, or <see langword="null"/> when the answer
-    /// has none.</param>
+    /// <param name="owner">
+    /// The contact of the owner in the form of OpenSRS, or <see langword="null"/> when the answer has none.
+    /// </param>
     public OpenSrsDomainInfo(
         bool isSponsored,
         DateTimeOffset? expiresAt,
@@ -51,15 +54,16 @@ internal sealed class OpenSrsDomainInfo
     public IReadOnlyList<string> Nameservers { get; }
 
     /// <summary>
-    /// Gets the contact of the owner in the form of OpenSRS, or <see langword="null"/> when the answer has none.
-    /// Personal data.
+    /// Gets the contact of the owner in the form of OpenSRS, or
+    /// <see langword="null"/> when the answer has none. Personal data.
     /// </summary>
     public OpenSrsAssoc? Owner { get; }
 
     /// <summary>Reads the answer to an <c>all_info</c> query.</summary>
     /// <param name="reply">The successful answer.</param>
-    /// <returns>What the answer reports, or <see langword="null"/> when it does not say whether the reseller holds the
-    /// domain.</returns>
+    /// <returns>
+    /// What the answer reports, or <see langword="null"/> when it does not say whether the reseller holds the domain.
+    /// </returns>
     public static OpenSrsDomainInfo? From(OpenSrsReply reply)
     {
         var attributes = reply.Attributes;
@@ -110,7 +114,7 @@ internal sealed class OpenSrsDomainInfo
             index++;
         }
 
-        return entries.OrderBy(entry => entry.Position).ThenBy(entry => entry.Index).Select(entry
-            => entry.Name).ToList();
+        return entries.OrderBy(
+            entry => entry.Position).ThenBy(entry => entry.Index).Select(entry => entry.Name).ToList();
     }
 }

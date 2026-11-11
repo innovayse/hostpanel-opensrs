@@ -16,7 +16,9 @@ public sealed class OpenSrsApiClientTests
     private const string SecretKey = "SYNTHETIC-KEY-9f3a";
 
     /// <summary>The connection every test sends on.</summary>
-    private static readonly OpenSrsConnection Connection = new("example-reseller", SecretKey,
+    private static readonly OpenSrsConnection Connection = new(
+        "example-reseller",
+        SecretKey,
         new Uri("https://api.example.test:55443/"));
 
     /// <summary>The command every test sends.</summary>
@@ -36,13 +38,13 @@ public sealed class OpenSrsApiClientTests
     /// <returns>The answer.</returns>
     private static Task<HttpResponseMessage> Answer(HttpStatusCode status, string body)
     {
-        return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8,
-            "text/xml") });
+        return Task.FromResult(
+            new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "text/xml") });
     }
 
     /// <summary>
-    /// The request is a post of text/xml to the address, with the user name and a signature that matches the body, and
-    /// the key is nowhere in it.
+    /// The request is a post of text/xml to the address, with the user name
+    /// and a signature that matches the body, and the key is nowhere in it.
     /// </summary>
     [Fact]
     public async Task SendAsync_Command_SendsTheSignedDocument()
@@ -57,7 +59,8 @@ public sealed class OpenSrsApiClientTests
         Assert.Equal(new Uri("https://api.example.test:55443/"), request.RequestUri);
         Assert.Equal("text/xml", request.Content!.Headers.ContentType!.MediaType);
         Assert.Equal("example-reseller", request.Headers.GetValues("X-Username").Single());
-        Assert.Equal(OpenSrsSignature.Sign(Encoding.UTF8.GetBytes(handler.LastBody), SecretKey),
+        Assert.Equal(
+            OpenSrsSignature.Sign(Encoding.UTF8.GetBytes(handler.LastBody), SecretKey),
             request.Headers.GetValues("X-Signature").Single());
         Assert.DoesNotContain(SecretKey, handler.LastBody, StringComparison.Ordinal);
         Assert.DoesNotContain(SecretKey, request.RequestUri?.ToString(), StringComparison.Ordinal);
@@ -74,8 +77,8 @@ public sealed class OpenSrsApiClientTests
     {
         var handler = new DelegateHandler(_ => Answer(status, FakeOpenSrsServer.Reply(200, true, null)));
 
-        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(() => ClientOver(handler).SendAsync(Connection,
-            Command, CancellationToken.None));
+        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(
+            () => ClientOver(handler).SendAsync(Connection, Command, CancellationToken.None));
 
         Assert.Equal(OpenSrsApiFailure.HttpStatus, failure.Failure);
     }
@@ -88,8 +91,8 @@ public sealed class OpenSrsApiClientTests
     {
         var handler = new DelegateHandler(_ => Answer(HttpStatusCode.OK, FakeOpenSrsServer.Reply(410, false, null)));
 
-        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(() => ClientOver(handler).SendAsync(Connection,
-            Command, CancellationToken.None));
+        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(
+            () => ClientOver(handler).SendAsync(Connection, Command, CancellationToken.None));
 
         Assert.Equal(OpenSrsApiFailure.Authentication, failure.Failure);
     }
@@ -100,8 +103,8 @@ public sealed class OpenSrsApiClientTests
     {
         var handler = new DelegateHandler(_ => Answer(HttpStatusCode.OK, "<html>maintenance</html>"));
 
-        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(() => ClientOver(handler).SendAsync(Connection,
-            Command, CancellationToken.None));
+        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(
+            () => ClientOver(handler).SendAsync(Connection, Command, CancellationToken.None));
 
         Assert.Equal(OpenSrsApiFailure.Malformed, failure.Failure);
     }
@@ -112,18 +115,20 @@ public sealed class OpenSrsApiClientTests
     {
         var declared = new DelegateHandler(_ =>
         {
-            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(new string('a',
-                OpenSrsLimits.MaxReplyBytes + 1)) };
+            var response = new HttpResponseMessage(
+                HttpStatusCode.OK) { Content = new StringContent(new string('a', OpenSrsLimits.MaxReplyBytes + 1)) };
             return Task.FromResult(response);
         });
 
-        Assert.Equal(OpenSrsApiFailure.Malformed, (await Assert.ThrowsAsync<OpenSrsApiException>(()
-            => ClientOver(declared).SendAsync(Connection, Command, CancellationToken.None))).Failure);
+        Assert.Equal(
+            OpenSrsApiFailure.Malformed,
+            (await Assert.ThrowsAsync<OpenSrsApiException>(
+                () => ClientOver(declared).SendAsync(Connection, Command, CancellationToken.None))).Failure);
     }
 
     /// <summary>
-    /// A connection that fails is a transport failure whose message and log line name neither the key nor the address
-    /// detail.
+    /// A connection that fails is a transport failure whose message
+    /// and log line name neither the key nor the address detail.
     /// </summary>
     [Fact]
     public async Task SendAsync_ConnectionFails_ThrowsTransportWithoutSecrets()
@@ -132,8 +137,8 @@ public sealed class OpenSrsApiClientTests
         var logger = new RecordingLogger();
         var client = new OpenSrsApiClient(new StubPanelTransport(handler), logger);
 
-        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(() => client.SendAsync(Connection, Command,
-            CancellationToken.None));
+        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(
+            () => client.SendAsync(Connection, Command, CancellationToken.None));
 
         Assert.Equal(OpenSrsApiFailure.Transport, failure.Failure);
         Assert.DoesNotContain(SecretKey, failure.ToString(), StringComparison.Ordinal);
@@ -152,7 +157,7 @@ public sealed class OpenSrsApiClientTests
             throw new OperationCanceledException(source.Token);
         });
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ClientOver(handler).SendAsync(Connection, Command,
-            source.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => ClientOver(handler).SendAsync(Connection, Command, source.Token));
     }
 }

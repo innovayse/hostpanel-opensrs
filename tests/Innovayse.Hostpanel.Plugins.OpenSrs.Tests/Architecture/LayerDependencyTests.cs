@@ -4,10 +4,10 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Architecture;
 
 /// <summary>
-/// Pins the layer rules of the plugin: Domain depends on nothing of ours, Application depends on Domain and its own
-/// ports,
-/// and only Infrastructure knows the outside world. The one exception is the entry point, which composes the layers.
-/// The check reads the signatures and local variables of every member through reflection, private ones included.
+/// Pins the layer rules of the plugin: Domain depends on nothing of ours, Application
+/// depends on Domain and its own ports, and only Infrastructure knows the outside world. The
+/// one exception is the entry point, which composes the layers. The check reads the
+/// signatures and local variables of every member through reflection, private ones included.
 /// </summary>
 public class LayerDependencyTests
 {
@@ -16,8 +16,8 @@ public class LayerDependencyTests
 
     /// <summary>The members the reflection walk looks at: everything declared on the type itself.</summary>
     private const BindingFlags AllMembers =
-        BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags
-            .DeclaredOnly;
+        BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static
+        | BindingFlags.DeclaredOnly;
 
     /// <summary>The plugin assembly.</summary>
     private static readonly Assembly PluginAssembly = typeof(OpenSrsRegistrarPlugin).Assembly;
@@ -154,8 +154,8 @@ public class LayerDependencyTests
     }
 
     /// <summary>
-    /// Collects the types a type mentions: base type, interfaces, fields, properties, method and constructor signatures
-    /// and locals.
+    /// Collects the types a type mentions: base type, interfaces,
+    /// fields, properties, method and constructor signatures and locals.
     /// </summary>
     /// <param name="type">The type.</param>
     /// <returns>The mentioned types, generic arguments and element types unwrapped.</returns>

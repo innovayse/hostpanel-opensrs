@@ -4,11 +4,10 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests;
 
 /// <summary>
-/// What the marketplace shows for the plugin: the tags in <c>plugin.json</c> and the images in the <c>screenshots</c>
-/// folder
-/// that ships in the package. The marketplace refuses a package whose tags or images break its rules, and the listing
-/// of
-/// this plugin is built at one size, so these tests fail first, in this repository, instead of at publish time.
+/// What the marketplace shows for the plugin: the tags in <c>plugin.json</c> and the images
+/// in the <c>screenshots</c> folder that ships in the package. The marketplace refuses a
+/// package whose tags or images break its rules, and the listing of this plugin is built at
+/// one size, so these tests fail first, in this repository, instead of at publish time.
 /// </summary>
 public sealed partial class PluginListingTests
 {
@@ -64,8 +63,8 @@ public sealed partial class PluginListingTests
     }
 
     /// <summary>
-    /// The cover is a real WebP image of exactly 1600 by 1000 pixels inside the size limit, in the folder that ships in
-    /// the package.
+    /// The cover is a real WebP image of exactly 1600 by 1000 pixels
+    /// inside the size limit, in the folder that ships in the package.
     /// </summary>
     [Fact]
     public void Cover_IsA1600By1000WebpWithinTheSizeLimit()
@@ -78,8 +77,8 @@ public sealed partial class PluginListingTests
     }
 
     /// <summary>
-    /// Every image of the listing is a real WebP of exactly 1600 by 1000 pixels inside the size limit, and each has its
-    /// editable SVG source in the design folder.
+    /// Every image of the listing is a real WebP of exactly 1600 by 1000 pixels inside
+    /// the size limit, and each has its editable SVG source in the design folder.
     /// </summary>
     [Fact]
     public void Screenshots_Are1600By1000AndHaveSources()
@@ -93,8 +92,10 @@ public sealed partial class PluginListingTests
 
             Assert.InRange(bytes.Length, 1, MaxImageBytes);
             Assert.Equal((ListingWidth, ListingHeight), RepositoryFiles.WebpSize(bytes));
-            Assert.True(File.Exists(Path.Combine(RepositoryFiles.Root(), "design",
-                Path.GetFileNameWithoutExtension(file) + ".svg")), file + " needs its SVG source");
+            Assert.True(
+                File.Exists(
+                    Path.Combine(RepositoryFiles.Root(), "design", Path.GetFileNameWithoutExtension(file) + ".svg")),
+                file + " needs its SVG source");
         }
     }
 

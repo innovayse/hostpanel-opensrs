@@ -72,16 +72,17 @@ public sealed class PluginManifestTests
             implemented.Add(PluginCapabilities.RegistrarWhois);
         }
 
-        Assert.Equal(implemented.OrderBy(name => name, StringComparer.Ordinal), Load().Capabilities.OrderBy(name
-            => name, StringComparer.Ordinal));
+        Assert.Equal(
+            implemented.OrderBy(name => name, StringComparer.Ordinal),
+            Load().Capabilities.OrderBy(name => name, StringComparer.Ordinal));
     }
 
     /// <summary>The plugin compiles against the SDK major the host requires.</summary>
     [Fact]
     public void Plugin_IsBuiltAgainstSdkThree()
     {
-        var sdk = typeof(OpenSrsRegistrarPlugin).Assembly.GetReferencedAssemblies().Single(name
-            => name.Name == "Hostpanel.Sdk");
+        var sdk = typeof(
+            OpenSrsRegistrarPlugin).Assembly.GetReferencedAssemblies().Single(name => name.Name == "Hostpanel.Sdk");
 
         Assert.Equal(3, sdk.Version?.Major);
     }
@@ -103,21 +104,23 @@ public sealed class PluginManifestTests
         var assemblyVersion = typeof(OpenSrsRegistrarPlugin).Assembly.GetName().Version
             ?? throw new InvalidOperationException("The assembly has no version.");
 
-        Assert.Equal(Version.Parse(Load().Version), new Version(assemblyVersion.Major, assemblyVersion.Minor,
-            assemblyVersion.Build));
+        Assert.Equal(
+            Version.Parse(Load().Version),
+            new Version(assemblyVersion.Major, assemblyVersion.Minor, assemblyVersion.Build));
     }
 
     /// <summary>
-    /// The settings are typed: the key is a secret, the address is a URL, the test mode is a boolean, and the two
-    /// credentials are required.
+    /// The settings are typed: the key is a secret, the address is a URL,
+    /// the test mode is a boolean, and the two credentials are required.
     /// </summary>
     [Fact]
     public void Manifest_DeclaresTypedSettings()
     {
         var settings = Load().GetSettings().ToDictionary(setting => setting.Key);
 
-        Assert.Equal(ExpectedSettings.OrderBy(key => key, StringComparer.Ordinal), settings.Keys.OrderBy(key => key,
-            StringComparer.Ordinal));
+        Assert.Equal(
+            ExpectedSettings.OrderBy(key => key, StringComparer.Ordinal),
+            settings.Keys.OrderBy(key => key, StringComparer.Ordinal));
         Assert.Equal(PluginSettingType.Text, settings["username"].Type);
         Assert.True(settings["username"].Required);
         Assert.Equal(PluginSettingType.Secret, settings["api_key"].Type);
@@ -140,8 +143,9 @@ public sealed class PluginManifestTests
             Assert.Equal(
                 locales["en"].Keys.OrderBy(key => key, StringComparer.Ordinal),
                 texts.Keys.OrderBy(key => key, StringComparer.Ordinal));
-            Assert.All(texts.Values, text => Assert.False(string.IsNullOrWhiteSpace(text),
-                $"A text of locale {name} is empty."));
+            Assert.All(
+                texts.Values,
+                text => Assert.False(string.IsNullOrWhiteSpace(text), $"A text of locale {name} is empty."));
         }
     }
 
@@ -195,15 +199,18 @@ public sealed class PluginManifestTests
         Assert.Equal("svg", root.Name.LocalName);
         Assert.Equal("http://www.w3.org/2000/svg", root.Name.NamespaceName);
 
-        var forbidden = new[] { "script", "foreignObject", "iframe", "object", "embed", "image", "a", "animate",
-            "set" };
+        var forbidden = new[]
+        {
+            "script", "foreignObject", "iframe", "object", "embed", "image", "a", "animate", "set",
+        };
         foreach (var element in root.DescendantsAndSelf())
         {
             Assert.DoesNotContain(element.Name.LocalName, forbidden);
 
             foreach (var attribute in element.Attributes())
             {
-                Assert.False(attribute.Name.LocalName.StartsWith("on", StringComparison.OrdinalIgnoreCase),
+                Assert.False(
+                    attribute.Name.LocalName.StartsWith("on", StringComparison.OrdinalIgnoreCase),
                     $"Event handler {attribute.Name.LocalName} is not allowed.");
 
                 if (attribute.Name.LocalName.Equals("href", StringComparison.OrdinalIgnoreCase))

@@ -17,8 +17,11 @@ public sealed class OpenSrsXmlWriterTests
     {
         var xml = OpenSrsXmlWriter.Write(new OpenSrsCommand(OpenSrsAction.GetBalance, OpenSrsObject.Domain, null));
 
-        Assert.StartsWith("<?xml version='1.0' encoding='UTF-8' standalone='no' ?>"
-            + "<!DOCTYPE OPS_envelope SYSTEM \"ops.dtd\"><OPS_envelope>", xml, StringComparison.Ordinal);
+        Assert.StartsWith(
+            "<?xml version='1.0' encoding='UTF-8' standalone='no' ?><!DOCTYPE OPS_envelope SYSTEM \"ops.dtd\">"
+                + "<OPS_envelope>",
+            xml,
+            StringComparison.Ordinal);
         Assert.Contains("<version>0.9</version>", xml, StringComparison.Ordinal);
         Assert.Contains("<item key=\"action\">GET_BALANCE</item>", xml, StringComparison.Ordinal);
         Assert.Contains("<item key=\"object\">DOMAIN</item>", xml, StringComparison.Ordinal);
@@ -29,8 +32,11 @@ public sealed class OpenSrsXmlWriterTests
     [Fact]
     public void Write_Command_HasNoLineBreaks()
     {
-        var xml = OpenSrsXmlWriter.Write(new OpenSrsCommand(OpenSrsAction.Lookup, OpenSrsObject.Domain,
-            OpenSrsAssoc.Empty.With("domain", "example.com")));
+        var xml = OpenSrsXmlWriter.Write(
+            new OpenSrsCommand(
+                OpenSrsAction.Lookup,
+                OpenSrsObject.Domain,
+                OpenSrsAssoc.Empty.With("domain", "example.com")));
 
         Assert.DoesNotContain('\n', xml);
     }
@@ -40,11 +46,14 @@ public sealed class OpenSrsXmlWriterTests
     public void Write_MarkupInAValue_IsEscapedAndRoundTrips()
     {
         const string hostile = "</item><item key=\"x\">&amp;'\"<";
-        var xml = OpenSrsXmlWriter.Write(new OpenSrsCommand(OpenSrsAction.Modify, OpenSrsObject.Domain,
-            OpenSrsAssoc.Empty.With("org_name", hostile)));
+        var xml = OpenSrsXmlWriter.Write(
+            new OpenSrsCommand(
+                OpenSrsAction.Modify,
+                OpenSrsObject.Domain,
+                OpenSrsAssoc.Empty.With("org_name", hostile)));
 
-        var top = (OpenSrsAssoc)FakeXml.Read(XDocument.Parse(xml)
-            .Root!.Element("body")!.Element("data_block")!.Elements().Single());
+        var top = (OpenSrsAssoc)FakeXml.Read(
+            XDocument.Parse(xml).Root!.Element("body")!.Element("data_block")!.Elements().Single());
 
         Assert.Equal(hostile, top.Assoc("attributes")!.Text("org_name"));
     }
@@ -53,27 +62,30 @@ public sealed class OpenSrsXmlWriterTests
     [Fact]
     public void Write_List_IsWrittenByPosition()
     {
-        var attributes = OpenSrsAssoc.Empty.With("assign_ns", new OpenSrsList([new OpenSrsScalar("a.example"),
-            new OpenSrsScalar("b.example")]));
+        var attributes = OpenSrsAssoc.Empty.With(
+            "assign_ns",
+            new OpenSrsList([new OpenSrsScalar("a.example"), new OpenSrsScalar("b.example")]));
 
-        var xml = OpenSrsXmlWriter.Write(new OpenSrsCommand(OpenSrsAction.AdvancedUpdateNameservers,
-            OpenSrsObject.Domain, attributes));
+        var xml = OpenSrsXmlWriter.Write(
+            new OpenSrsCommand(OpenSrsAction.AdvancedUpdateNameservers, OpenSrsObject.Domain, attributes));
 
-        Assert.Contains("<dt_array><item key=\"0\">a.example</item><item key=\"1\">b.example</item></dt_array>", xml,
+        Assert.Contains(
+            "<dt_array><item key=\"0\">a.example</item><item key=\"1\">b.example</item></dt_array>",
+            xml,
             StringComparison.Ordinal);
     }
 
     /// <summary>
-    /// A character that XML cannot carry stops the command before it is sent, and the exception does not repeat the
-    /// data.
+    /// A character that XML cannot carry stops the command before
+    /// it is sent, and the exception does not repeat the data.
     /// </summary>
     [Fact]
     public void Write_ControlCharacter_ThrowsWithoutTheData()
     {
         var attributes = OpenSrsAssoc.Empty.With("first_name", "SECRET\u0001NAME");
 
-        var failure = Assert.Throws<OpenSrsApiException>(()
-            => OpenSrsXmlWriter.Write(new OpenSrsCommand(OpenSrsAction.Modify, OpenSrsObject.Domain, attributes)));
+        var failure = Assert.Throws<OpenSrsApiException>(
+            () => OpenSrsXmlWriter.Write(new OpenSrsCommand(OpenSrsAction.Modify, OpenSrsObject.Domain, attributes)));
 
         Assert.Equal(OpenSrsApiFailure.InvalidRequest, failure.Failure);
         Assert.DoesNotContain("SECRET", failure.Message, StringComparison.Ordinal);

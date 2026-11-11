@@ -53,8 +53,9 @@ internal sealed class OpenSrsAssoc : OpenSrsValue
 
     /// <summary>Reads an item that is an associative array.</summary>
     /// <param name="key">The name of the item.</param>
-    /// <returns>The array, or <see langword="null"/> when the item is not there or is not an associative
-    /// array.</returns>
+    /// <returns>
+    /// The array, or <see langword="null"/> when the item is not there or is not an associative array.
+    /// </returns>
     public OpenSrsAssoc? Assoc(string key)
     {
         return Get(key) as OpenSrsAssoc;

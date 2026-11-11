@@ -4,10 +4,9 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 
 /// <summary>
-/// Makes the credentials of the registrant profile an order creates. OpenSRS wants them on every registration and
-/// transfer; the plugin never needs them again, because the reseller manages the domain with its own account, so they
-/// are
-/// random, are used once and are never stored, logged or returned.
+/// Makes the credentials of the registrant profile an order creates. OpenSRS wants them on every
+/// registration and transfer; the plugin never needs them again, because the reseller manages the domain
+/// with its own account, so they are random, are used once and are never stored, logged or returned.
 /// </summary>
 internal static class OpenSrsProfileCredentials
 {

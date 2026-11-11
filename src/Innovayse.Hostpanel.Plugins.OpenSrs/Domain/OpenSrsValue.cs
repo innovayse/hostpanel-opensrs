@@ -1,9 +1,8 @@
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 
 /// <summary>
-/// A value of the data structure OpenSRS sends and receives: a scalar, a list or an associative array. The structure
-/// can
-/// carry a password, an authorization code or a contact, so no value prints its content.
+/// A value of the data structure OpenSRS sends and receives: a scalar, a list or an associative array. The
+/// structure can carry a password, an authorization code or a contact, so no value prints its content.
 /// </summary>
 internal abstract class OpenSrsValue
 {

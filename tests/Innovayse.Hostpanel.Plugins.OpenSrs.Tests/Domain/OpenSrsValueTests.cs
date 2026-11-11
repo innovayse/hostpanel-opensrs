@@ -52,9 +52,13 @@ public sealed class OpenSrsValueTests
 
         Assert.DoesNotContain(secret, tree.ToString(), StringComparison.Ordinal);
         Assert.DoesNotContain(secret, new OpenSrsScalar(secret).ToString(), StringComparison.Ordinal);
-        Assert.DoesNotContain(secret, new OpenSrsList([new OpenSrsScalar(secret)]).ToString(),
+        Assert.DoesNotContain(
+            secret,
+            new OpenSrsList([new OpenSrsScalar(secret)]).ToString(),
             StringComparison.Ordinal);
-        Assert.DoesNotContain(secret, new OpenSrsCommand(OpenSrsAction.Get, OpenSrsObject.Domain, tree).ToString(),
+        Assert.DoesNotContain(
+            secret,
+            new OpenSrsCommand(OpenSrsAction.Get, OpenSrsObject.Domain, tree).ToString(),
             StringComparison.Ordinal);
         Assert.DoesNotContain(secret, new OpenSrsReply(true, 200, tree).ToString(), StringComparison.Ordinal);
     }
@@ -63,7 +67,9 @@ public sealed class OpenSrsValueTests
     [Fact]
     public void Connection_ToString_HidesTheKeyAndTheUserName()
     {
-        var connection = new OpenSrsConnection("person@example.test", "SYNTHETIC-KEY",
+        var connection = new OpenSrsConnection(
+            "person@example.test",
+            "SYNTHETIC-KEY",
             new Uri("https://api.example.test/"));
 
         var text = connection.ToString();

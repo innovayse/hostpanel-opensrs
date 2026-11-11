@@ -1,8 +1,8 @@
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 
 /// <summary>
-/// A stand-in server whose every answer is made by a function, for the tests of the client that need a raw answer or a
-/// failure.
+/// A stand-in server whose every answer is made by a function, for
+/// the tests of the client that need a raw answer or a failure.
 /// </summary>
 internal sealed class DelegateHandler : HttpMessageHandler
 {
@@ -26,7 +26,8 @@ internal sealed class DelegateHandler : HttpMessageHandler
     /// <param name="request">The request.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The answer.</returns>
-    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+    protected override async Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
         Last = request;

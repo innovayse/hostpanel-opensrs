@@ -7,8 +7,8 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Infrastructure;
 public sealed class OpenSrsSignatureTests
 {
     /// <summary>
-    /// The signature is the digest of the digest of the document and the key, followed by the key; the expected value
-    /// was made outside the plugin.
+    /// The signature is the digest of the digest of the document and the key,
+    /// followed by the key; the expected value was made outside the plugin.
     /// </summary>
     [Fact]
     public void Sign_KnownDocument_MatchesTheReferenceValue()
@@ -25,7 +25,8 @@ public sealed class OpenSrsSignatureTests
         var body = Encoding.UTF8.GetBytes("<a>test</a>");
 
         Assert.NotEqual(OpenSrsSignature.Sign(body, "secret-key"), OpenSrsSignature.Sign(body, "other-key"));
-        Assert.NotEqual(OpenSrsSignature.Sign(body, "secret-key"),
+        Assert.NotEqual(
+            OpenSrsSignature.Sign(body, "secret-key"),
             OpenSrsSignature.Sign(Encoding.UTF8.GetBytes("<a>tesT</a>"), "secret-key"));
     }
 }

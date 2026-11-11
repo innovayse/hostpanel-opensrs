@@ -14,11 +14,13 @@ public sealed class OpenSrsAvailabilityTests
     /// <param name="harness">The harness.</param>
     /// <param name="name">The name.</param>
     /// <returns>The answer.</returns>
-    private static Task<ValueResult<RegistrarAvailability, RegistrarRefusalReason>> Ask(OpenSrsHarness harness,
+    private static Task<ValueResult<RegistrarAvailability, RegistrarRefusalReason>> Ask(
+        OpenSrsHarness harness,
         string name)
     {
-        return harness.Plugin.CheckAvailabilityAsync(new RegistrarAvailabilityContext(OpenSrsHarness.Connection(),
-            name), CancellationToken.None);
+        return harness.Plugin.CheckAvailabilityAsync(
+            new RegistrarAvailabilityContext(OpenSrsHarness.Connection(), name),
+            CancellationToken.None);
     }
 
     /// <summary>A free name is available.</summary>

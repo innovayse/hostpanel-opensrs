@@ -33,8 +33,9 @@ internal sealed class OpenSrsConnectionTester
     /// </summary>
     /// <param name="context">The account to test.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>The outcome; the version and the count are not known to OpenSRS' balance answer and stay
-    /// empty.</returns>
+    /// <returns>
+    /// The outcome; the version and the count are not known to OpenSRS' balance answer and stay empty.
+    /// </returns>
     public async Task<PanelConnectionTestResult> TestAsync(RegistrarTestConnectionContext context, CancellationToken ct)
     {
         if (OpenSrsConnections.From(context.Connection) is not { } connection)
@@ -50,7 +51,8 @@ internal sealed class OpenSrsConnectionTester
                 return PanelConnectionTestResult.Connected(null, null);
             }
 
-            _logger.LogWarning("The OpenSRS connection test was answered with response code {ResponseCode}.",
+            _logger.LogWarning(
+                "The OpenSRS connection test was answered with response code {ResponseCode}.",
                 reply.ResponseCode);
             return PanelConnectionTestResult.Failed(PanelConnectionOutcome.Unreachable);
         }

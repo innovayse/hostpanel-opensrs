@@ -3,12 +3,10 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 
 /// <summary>
-/// A call to OpenSRS whose outcome the plugin does not know. The host treats it as an unfinished operation and retries
-/// it,
-/// which is safe because every operation of the plugin is idempotent. The message names the kind of failure and, where
-/// it
-/// helps, the command and a number. It never holds a response text, a credential or data of a contact, because OpenSRS
-/// texts can echo what was sent.
+/// A call to OpenSRS whose outcome the plugin does not know. The host treats it as an unfinished
+/// operation and retries it, which is safe because every operation of the plugin is idempotent. The
+/// message names the kind of failure and, where it helps, the command and a number. It never holds a
+/// response text, a credential or data of a contact, because OpenSRS texts can echo what was sent.
 /// </summary>
 internal sealed class OpenSrsApiException : Exception
 {
@@ -32,8 +30,10 @@ internal sealed class OpenSrsApiException : Exception
     /// <returns>The exception to throw.</returns>
     public static OpenSrsApiException Transport()
     {
-        return new OpenSrsApiException(OpenSrsApiFailure.Transport,
-            "OpenSRS could not be reached or its answer could not be read.", null);
+        return new OpenSrsApiException(
+            OpenSrsApiFailure.Transport,
+            "OpenSRS could not be reached or its answer could not be read.",
+            null);
     }
 
     /// <summary>Builds the failure of an answer with an HTTP status other than 200.</summary>
@@ -41,7 +41,9 @@ internal sealed class OpenSrsApiException : Exception
     /// <returns>The exception to throw.</returns>
     public static OpenSrsApiException HttpStatus(int status)
     {
-        return new OpenSrsApiException(OpenSrsApiFailure.HttpStatus, $"OpenSRS answered with HTTP status {status}.",
+        return new OpenSrsApiException(
+            OpenSrsApiFailure.HttpStatus,
+            $"OpenSRS answered with HTTP status {status}.",
             null);
     }
 
@@ -49,15 +51,19 @@ internal sealed class OpenSrsApiException : Exception
     /// <returns>The exception to throw.</returns>
     public static OpenSrsApiException Malformed()
     {
-        return new OpenSrsApiException(OpenSrsApiFailure.Malformed,
-            "OpenSRS answered with something that is not a document of its protocol.", null);
+        return new OpenSrsApiException(
+            OpenSrsApiFailure.Malformed,
+            "OpenSRS answered with something that is not a document of its protocol.",
+            null);
     }
 
     /// <summary>Builds the failure of a reseller that OpenSRS did not authenticate.</summary>
     /// <returns>The exception to throw.</returns>
     public static OpenSrsApiException Authentication()
     {
-        return new OpenSrsApiException(OpenSrsApiFailure.Authentication, "OpenSRS did not authenticate the reseller.",
+        return new OpenSrsApiException(
+            OpenSrsApiFailure.Authentication,
+            "OpenSRS did not authenticate the reseller.",
             null);
     }
 
@@ -69,8 +75,8 @@ internal sealed class OpenSrsApiException : Exception
     {
         return new OpenSrsApiException(
             OpenSrsApiFailure.Undecided,
-            $"OpenSRS answered {OpenSrsWireNames.For(action)} with response code {responseCode}, "
-                + "which the plugin does not classify.",
+            $"OpenSRS answered {OpenSrsWireNames.For(action)} with response code {responseCode}, which the plugin "
+                + $"does not classify.",
             null);
     }
 
@@ -93,8 +99,8 @@ internal sealed class OpenSrsApiException : Exception
     {
         return new OpenSrsApiException(
             OpenSrsApiFailure.Queued,
-            "OpenSRS put the order in its pending queue instead of carrying it out. Check the pending orders of the " +
-                "reseller account.",
+            "OpenSRS put the order in its pending queue instead of carrying it out. Check the pending orders of the "
+                + "reseller account.",
             null);
     }
 
@@ -102,7 +108,9 @@ internal sealed class OpenSrsApiException : Exception
     /// <returns>The exception to throw.</returns>
     public static OpenSrsApiException InvalidRequest()
     {
-        return new OpenSrsApiException(OpenSrsApiFailure.InvalidRequest,
-            "The command holds a character that XML cannot carry, so nothing was sent.", null);
+        return new OpenSrsApiException(
+            OpenSrsApiFailure.InvalidRequest,
+            "The command holds a character that XML cannot carry, so nothing was sent.",
+            null);
     }
 }

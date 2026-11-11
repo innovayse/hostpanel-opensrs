@@ -10,10 +10,9 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 
 /// <summary>
-/// The operations that change or read a setting of a domain the reseller holds: nameservers, automatic renewal, WHOIS
-/// privacy, the lock, the preparation of an outgoing transfer and the authorization code. Each reads the state first
-/// and
-/// writes only when it differs, so a repeat is <see cref="PanelOperationOutcome.AlreadyApplied"/>.
+/// The operations that change or read a setting of a domain the reseller holds: nameservers, automatic renewal,
+/// WHOIS privacy, the lock, the preparation of an outgoing transfer and the authorization code. Each reads the
+/// state first and writes only when it differs, so a repeat is <see cref="PanelOperationOutcome.AlreadyApplied"/>.
 /// </summary>
 internal sealed class OpenSrsDomainSettings
 {
@@ -36,7 +35,8 @@ internal sealed class OpenSrsDomainSettings
     /// <param name="context">The account, the domain and the complete list.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Done, already that list, or a refusal.</returns>
-    public Task<OperationResult<RegistrarRefusalReason>> SetNameserversAsync(RegistrarNameserversContext context,
+    public Task<OperationResult<RegistrarRefusalReason>> SetNameserversAsync(
+        RegistrarNameserversContext context,
         CancellationToken ct)
     {
         var wanted = context.Nameservers.Select(nameserver => nameserver.Trim().ToLowerInvariant()).ToList();
@@ -55,7 +55,9 @@ internal sealed class OpenSrsDomainSettings
                     return OperationResult<RegistrarRefusalReason>.AlreadyDone();
                 }
 
-                var reply = await _api.SendAsync(held.Connection, OpenSrsCommands.AssignNameservers(held.Name, wanted),
+                var reply = await _api.SendAsync(
+                    held.Connection,
+                    OpenSrsCommands.AssignNameservers(held.Name, wanted),
                     ct);
                 if (reply.IsOk)
                 {
@@ -76,7 +78,8 @@ internal sealed class OpenSrsDomainSettings
     /// <param name="context">The account, the domain and the wanted state.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Done, or already in that state.</returns>
-    public Task<OperationResult<RegistrarRefusalReason>> SetAutoRenewAsync(RegistrarFlagContext context,
+    public Task<OperationResult<RegistrarRefusalReason>> SetAutoRenewAsync(
+        RegistrarFlagContext context,
         CancellationToken ct)
     {
         return _gate.ChangeAsync(
@@ -95,8 +98,10 @@ internal sealed class OpenSrsDomainSettings
                 }
 
                 // Letting a domain expire silently contradicts renewing it, so switching renewal on clears that flag.
-                var command = OpenSrsCommands.SetExpireAction(held.Name, context.Enabled, !context.Enabled
-                    && letExpire);
+                var command = OpenSrsCommands.SetExpireAction(
+                    held.Name,
+                    context.Enabled,
+                    !context.Enabled && letExpire);
                 var reply = await _api.SendAsync(held.Connection, command, ct);
                 if (reply.IsOk)
                 {
@@ -117,7 +122,8 @@ internal sealed class OpenSrsDomainSettings
     /// <param name="context">The account, the domain and the wanted state.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Done, or already in that state (also while OpenSRS is switching to it).</returns>
-    public Task<OperationResult<RegistrarRefusalReason>> SetWhoisPrivacyAsync(RegistrarFlagContext context,
+    public Task<OperationResult<RegistrarRefusalReason>> SetWhoisPrivacyAsync(
+        RegistrarFlagContext context,
         CancellationToken ct)
     {
         return _gate.ChangeAsync(
@@ -125,8 +131,10 @@ internal sealed class OpenSrsDomainSettings
             context.Domain,
             async held =>
             {
-                var stateReply = await _api.SendAsync(held.Connection, OpenSrsCommands.Get(held.Name,
-                    OpenSrsGetType.WhoisPrivacyState), ct);
+                var stateReply = await _api.SendAsync(
+                    held.Connection,
+                    OpenSrsCommands.Get(held.Name, OpenSrsGetType.WhoisPrivacyState),
+                    ct);
                 var current = OpenSrsReplyReader.PrivacyEnabled(stateReply)
                     ?? throw OpenSrsApiException.Undecided(OpenSrsAction.Get, stateReply.ResponseCode);
                 if (current == context.Enabled)
@@ -134,8 +142,10 @@ internal sealed class OpenSrsDomainSettings
                     return OperationResult<RegistrarRefusalReason>.AlreadyDone();
                 }
 
-                await _api.SendExpectingSuccessAsync(held.Connection, OpenSrsCommands.SetWhoisPrivacy(held.Name,
-                    context.Enabled), ct);
+                await _api.SendExpectingSuccessAsync(
+                    held.Connection,
+                    OpenSrsCommands.SetWhoisPrivacy(held.Name, context.Enabled),
+                    ct);
                 return OperationResult<RegistrarRefusalReason>.Done();
             },
             ct);
@@ -144,9 +154,12 @@ internal sealed class OpenSrsDomainSettings
     /// <summary>Switches the registrar lock of a domain.</summary>
     /// <param name="context">The account, the domain and the wanted state.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>Done, already in that state, not supported for a top level domain without a lock, or a refusal when the
-    /// lock cannot be changed now.</returns>
-    public Task<OperationResult<RegistrarRefusalReason>> SetRegistrarLockAsync(RegistrarFlagContext context,
+    /// <returns>
+    /// Done, already in that state, not supported for a top level domain
+    /// without a lock, or a refusal when the lock cannot be changed now.
+    /// </returns>
+    public Task<OperationResult<RegistrarRefusalReason>> SetRegistrarLockAsync(
+        RegistrarFlagContext context,
         CancellationToken ct)
     {
         return _gate.ChangeAsync(
@@ -167,9 +180,12 @@ internal sealed class OpenSrsDomainSettings
     /// </summary>
     /// <param name="context">The account and the domain.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>Done, already prepared (also for a top level domain without a lock), or a refusal when the lock cannot
-    /// be changed now.</returns>
-    public Task<OperationResult<RegistrarRefusalReason>> InitiateOutgoingTransferAsync(RegistrarDomainContext context,
+    /// <returns>
+    /// Done, already prepared (also for a top level domain without
+    /// a lock), or a refusal when the lock cannot be changed now.
+    /// </returns>
+    public Task<OperationResult<RegistrarRefusalReason>> InitiateOutgoingTransferAsync(
+        RegistrarDomainContext context,
         CancellationToken ct)
     {
         return _gate.ChangeAsync(
@@ -178,8 +194,8 @@ internal sealed class OpenSrsDomainSettings
             async held => await ApplyLockAsync(held, false, ct) switch
             {
                 OpenSrsLockChange.Changed => OperationResult<RegistrarRefusalReason>.Done(),
-                OpenSrsLockChange.Unchanged or OpenSrsLockChange.Unsupported
-                    => OperationResult<RegistrarRefusalReason>.AlreadyDone(),
+                OpenSrsLockChange.Unchanged or OpenSrsLockChange.Unsupported =>
+                    OperationResult<RegistrarRefusalReason>.AlreadyDone(),
                 _ => OperationResult<RegistrarRefusalReason>.Refused(RegistrarRefusalReason.TransferNotAllowed),
             },
             ct);
@@ -189,7 +205,8 @@ internal sealed class OpenSrsDomainSettings
     /// <param name="context">The account and the domain.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The code, or not supported when OpenSRS has none for the domain.</returns>
-    public Task<ValueResult<RegistrarEppCode, RegistrarRefusalReason>> GetEppCodeAsync(RegistrarDomainContext context,
+    public Task<ValueResult<RegistrarEppCode, RegistrarRefusalReason>> GetEppCodeAsync(
+        RegistrarDomainContext context,
         CancellationToken ct)
     {
         return _gate.ReadAsync(
@@ -197,8 +214,10 @@ internal sealed class OpenSrsDomainSettings
             context.Domain,
             async held =>
             {
-                var reply = await _api.SendExpectingSuccessAsync(held.Connection, OpenSrsCommands.Get(held.Name,
-                    OpenSrsGetType.DomainAuthInfo), ct);
+                var reply = await _api.SendExpectingSuccessAsync(
+                    held.Connection,
+                    OpenSrsCommands.Get(held.Name, OpenSrsGetType.DomainAuthInfo),
+                    ct);
                 return reply.Attributes.Text(OpenSrsKeys.DomainAuthInfo) is { Length: > 0 } code
                     ? ValueResult<RegistrarEppCode, RegistrarRefusalReason>.Done(new RegistrarEppCode(code))
                     : ValueResult<RegistrarEppCode, RegistrarRefusalReason>.NotSupported();
@@ -211,14 +230,17 @@ internal sealed class OpenSrsDomainSettings
     /// <param name="locked">Whether the domain is to be locked.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>What came of it.</returns>
-    /// <exception cref="OpenSrsApiException">The status answer cannot be read, or the change is not a plain
-    /// success.</exception>
+    /// <exception cref="OpenSrsApiException">
+    /// The status answer cannot be read, or the change is not a plain success.
+    /// </exception>
     private async Task<OpenSrsLockChange> ApplyLockAsync(OpenSrsHeldDomain held, bool locked, CancellationToken ct)
     {
-        var statusReply = await _api.SendAsync(held.Connection, OpenSrsCommands.Get(held.Name, OpenSrsGetType.Status),
+        var statusReply = await _api.SendAsync(
+            held.Connection,
+            OpenSrsCommands.Get(held.Name, OpenSrsGetType.Status),
             ct);
-        var state = OpenSrsLockState.From(statusReply) ?? throw OpenSrsApiException.Undecided(OpenSrsAction.Get,
-            statusReply.ResponseCode);
+        var state = OpenSrsLockState.From(statusReply)
+            ?? throw OpenSrsApiException.Undecided(OpenSrsAction.Get, statusReply.ResponseCode);
         if (!state.Supported)
         {
             return OpenSrsLockChange.Unsupported;

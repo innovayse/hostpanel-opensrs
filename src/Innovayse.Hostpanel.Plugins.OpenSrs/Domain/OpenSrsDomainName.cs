@@ -4,10 +4,9 @@ using System.Text.RegularExpressions;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 
 /// <summary>
-/// A domain name in the form OpenSRS takes: lower case, ASCII (an internationalized name in its punycode form), without
-/// a
-/// trailing dot, made of valid labels. It is also the reference the plugin gives the host for a domain, because OpenSRS
-/// addresses every domain by its name.
+/// A domain name in the form OpenSRS takes: lower case, ASCII (an internationalized name in
+/// its punycode form), without a trailing dot, made of valid labels. It is also the reference
+/// the plugin gives the host for a domain, because OpenSRS addresses every domain by its name.
 /// </summary>
 internal sealed partial class OpenSrsDomainName
 {

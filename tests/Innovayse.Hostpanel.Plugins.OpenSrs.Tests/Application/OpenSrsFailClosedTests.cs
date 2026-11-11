@@ -24,12 +24,12 @@ public sealed class OpenSrsFailClosedTests
     public async Task Operation_UnclassifiedAnswerWhileLooking_Throws(int code)
     {
         var harness = OpenSrsHarness.WithHeldDomain();
-        harness.Server.Override = request => request.Action == "GET" ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(code,
-            false, null)) : null;
+        harness.Server.Override = request => request.Action == "GET"
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(code, false, null)) : null;
         var flag = new RegistrarFlagContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain(), true);
 
-        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(() => harness.Plugin.SetAutoRenewAsync(flag,
-            CancellationToken.None));
+        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(
+            () => harness.Plugin.SetAutoRenewAsync(flag, CancellationToken.None));
 
         Assert.Equal(OpenSrsApiFailure.Undecided, failure.Failure);
         Assert.Equal(0, harness.Server.Count("MODIFY"));
@@ -42,12 +42,13 @@ public sealed class OpenSrsFailClosedTests
     public async Task Change_UnclassifiedAnswer_Throws()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
-        harness.Server.Override = request => request.Action == "MODIFY" ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(400,
-            false, null)) : null;
+        harness.Server.Override = request => request.Action == "MODIFY"
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(400, false, null)) : null;
 
         await Assert.ThrowsAsync<OpenSrsApiException>(
-            () => harness.Plugin.SetRegistrarLockAsync(new RegistrarFlagContext(OpenSrsHarness.Connection(),
-                OpenSrsHarness.Domain(), false), CancellationToken.None));
+            () => harness.Plugin.SetRegistrarLockAsync(
+                new RegistrarFlagContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain(), false),
+                CancellationToken.None));
     }
 
     /// <summary>A transport failure, an HTTP error and a document that is not of the protocol each throw.</summary>
@@ -62,12 +63,18 @@ public sealed class OpenSrsFailClosedTests
         var html = OpenSrsHarness.WithHeldDomain();
         html.Server.Override = _ => FakeAnswer.Ok("<html>maintenance</html>");
 
-        Assert.Equal(OpenSrsApiFailure.Transport, (await Assert.ThrowsAsync<OpenSrsApiException>(()
-            => down.Plugin.SetAutoRenewAsync(context, CancellationToken.None))).Failure);
-        Assert.Equal(OpenSrsApiFailure.HttpStatus, (await Assert.ThrowsAsync<OpenSrsApiException>(()
-            => error.Plugin.SetAutoRenewAsync(context, CancellationToken.None))).Failure);
-        Assert.Equal(OpenSrsApiFailure.Malformed, (await Assert.ThrowsAsync<OpenSrsApiException>(()
-            => html.Plugin.SetAutoRenewAsync(context, CancellationToken.None))).Failure);
+        Assert.Equal(
+            OpenSrsApiFailure.Transport,
+            (await Assert.ThrowsAsync<OpenSrsApiException>(
+                () => down.Plugin.SetAutoRenewAsync(context, CancellationToken.None))).Failure);
+        Assert.Equal(
+            OpenSrsApiFailure.HttpStatus,
+            (await Assert.ThrowsAsync<OpenSrsApiException>(
+                () => error.Plugin.SetAutoRenewAsync(context, CancellationToken.None))).Failure);
+        Assert.Equal(
+            OpenSrsApiFailure.Malformed,
+            (await Assert.ThrowsAsync<OpenSrsApiException>(
+                () => html.Plugin.SetAutoRenewAsync(context, CancellationToken.None))).Failure);
     }
 
     /// <summary>A successful answer that lacks a field the plugin needs throws instead of guessing the state.</summary>
@@ -75,12 +82,13 @@ public sealed class OpenSrsFailClosedTests
     public async Task Operation_AnswerWithoutTheNeededField_Throws()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
-        harness.Server.Override = request => request.Action == "GET" ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true,
-            OpenSrsAssoc.Empty.With("sponsoring_rsp", "1"))) : null;
+        harness.Server.Override = request => request.Action == "GET"
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, OpenSrsAssoc.Empty.With("sponsoring_rsp", "1"))) : null;
 
         var failure = await Assert.ThrowsAsync<OpenSrsApiException>(
-            () => harness.Plugin.SetAutoRenewAsync(new RegistrarFlagContext(OpenSrsHarness.Connection(),
-                OpenSrsHarness.Domain(), true), CancellationToken.None));
+            () => harness.Plugin.SetAutoRenewAsync(
+                new RegistrarFlagContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain(), true),
+                CancellationToken.None));
 
         Assert.Equal(OpenSrsApiFailure.Malformed, failure.Failure);
     }
@@ -92,11 +100,11 @@ public sealed class OpenSrsFailClosedTests
     public async Task Operation_HoldingAnswerWithoutTheOwnerFlag_Throws()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
-        harness.Server.Override = request => request.Action == "GET" ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true,
-            null)) : null;
+        harness.Server.Override = request => request.Action == "GET"
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, null)) : null;
 
-        await Assert.ThrowsAsync<OpenSrsApiException>(()
-            => harness.Plugin.GetContactAsync(OpenSrsHarness.DomainContext(), CancellationToken.None));
+        await Assert.ThrowsAsync<OpenSrsApiException>(
+            () => harness.Plugin.GetContactAsync(OpenSrsHarness.DomainContext(), CancellationToken.None));
     }
 
     /// <summary>A cancelled call is cancelled and is not reported as anything else.</summary>
@@ -107,7 +115,7 @@ public sealed class OpenSrsFailClosedTests
         using var source = new CancellationTokenSource();
         await source.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(()
-            => harness.Plugin.GetContactAsync(OpenSrsHarness.DomainContext(), source.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => harness.Plugin.GetContactAsync(OpenSrsHarness.DomainContext(), source.Token));
     }
 }

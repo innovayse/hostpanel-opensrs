@@ -9,12 +9,10 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 
 /// <summary>
-/// The operations that place or follow an order: the availability check, registration, transfer in, renewal, the check
-/// on a
-/// pending order and the cancel of a transfer. The reference of a domain is its normalized name. Each operation looks
-/// at
-/// what OpenSRS holds before it acts, so a repeat after a lost answer finds the first attempt and answers
-/// <see cref="PanelOperationOutcome.AlreadyApplied"/>.
+/// The operations that place or follow an order: the availability check, registration, transfer in,
+/// renewal, the check on a pending order and the cancel of a transfer. The reference of a domain is
+/// its normalized name. Each operation looks at what OpenSRS holds before it acts, so a repeat after a
+/// lost answer finds the first attempt and answers <see cref="PanelOperationOutcome.AlreadyApplied"/>.
 /// </summary>
 internal sealed class OpenSrsOrders
 {
@@ -34,19 +32,20 @@ internal sealed class OpenSrsOrders
     }
 
     /// <summary>
-    /// Checks whether a domain name can be registered. A registry premium name is not available, because the plugin
-    /// cannot confirm its price.
+    /// Checks whether a domain name can be registered. A registry premium
+    /// name is not available, because the plugin cannot confirm its price.
     /// </summary>
     /// <param name="context">The account and the name.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The availability, or a refusal.</returns>
-    public async Task<ValueResult<RegistrarAvailability,
-        RegistrarRefusalReason>> CheckAvailabilityAsync(RegistrarAvailabilityContext context, CancellationToken ct)
+    public async Task<ValueResult<RegistrarAvailability, RegistrarRefusalReason>> CheckAvailabilityAsync(
+        RegistrarAvailabilityContext context,
+        CancellationToken ct)
     {
         if (OpenSrsConnections.From(context.Connection) is not { } connection)
         {
-            return ValueResult<RegistrarAvailability,
-                RegistrarRefusalReason>.Refused(RegistrarRefusalReason.AccessDenied);
+            return ValueResult<RegistrarAvailability, RegistrarRefusalReason>.Refused(
+                RegistrarRefusalReason.AccessDenied);
         }
 
         if (OpenSrsDomainName.Parse(context.DomainName) is not { } name)
@@ -57,12 +56,12 @@ internal sealed class OpenSrsOrders
         var reply = await _api.SendAsync(connection, OpenSrsCommands.Lookup(name), ct);
         return OpenSrsReplyReader.Lookup(reply) switch
         {
-            OpenSrsLookupOutcome.Available => ValueResult<RegistrarAvailability,
-                RegistrarRefusalReason>.Done(new RegistrarAvailability(true)),
-            OpenSrsLookupOutcome.Taken or OpenSrsLookupOutcome.Premium or OpenSrsLookupOutcome.WaitingRegistration
-                => ValueResult<RegistrarAvailability, RegistrarRefusalReason>.Done(new RegistrarAvailability(false)),
-            OpenSrsLookupOutcome.NotServiced => ValueResult<RegistrarAvailability,
-                RegistrarRefusalReason>.Refused(RegistrarRefusalReason.TldNotSupported),
+            OpenSrsLookupOutcome.Available => ValueResult<RegistrarAvailability, RegistrarRefusalReason>.Done(
+                new RegistrarAvailability(true)),
+            OpenSrsLookupOutcome.Taken or OpenSrsLookupOutcome.Premium or OpenSrsLookupOutcome.WaitingRegistration =>
+                ValueResult<RegistrarAvailability, RegistrarRefusalReason>.Done(new RegistrarAvailability(false)),
+            OpenSrsLookupOutcome.NotServiced => ValueResult<RegistrarAvailability, RegistrarRefusalReason>.Refused(
+                RegistrarRefusalReason.TldNotSupported),
             _ => throw OpenSrsApiException.Undecided(OpenSrsAction.Lookup, reply.ResponseCode),
         };
     }
@@ -73,8 +72,9 @@ internal sealed class OpenSrsOrders
     /// <param name="context">The registration.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The order, or a refusal.</returns>
-    public async Task<ValueResult<RegistrarOrder,
-        RegistrarRefusalReason>> RegisterAsync(RegistrarRegisterContext context, CancellationToken ct)
+    public async Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> RegisterAsync(
+        RegistrarRegisterContext context,
+        CancellationToken ct)
     {
         if (OpenSrsConnections.From(context.Connection) is not { } connection)
         {
@@ -83,8 +83,8 @@ internal sealed class OpenSrsOrders
 
         if (OpenSrsDomainName.Parse(context.DomainName) is not { } name)
         {
-            return ValueResult<RegistrarOrder,
-                RegistrarRefusalReason>.Refused(RegistrarRefusalReason.DomainUnavailable);
+            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Refused(
+                RegistrarRefusalReason.DomainUnavailable);
         }
 
         if (context.Years is < OpenSrsLimits.MinYears or > OpenSrsLimits.MaxYears)
@@ -104,13 +104,13 @@ internal sealed class OpenSrsOrders
                 break;
             case OpenSrsLookupOutcome.Taken:
             case OpenSrsLookupOutcome.Premium:
-                return ValueResult<RegistrarOrder,
-                    RegistrarRefusalReason>.Refused(RegistrarRefusalReason.DomainUnavailable);
+                return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Refused(
+                    RegistrarRefusalReason.DomainUnavailable);
             case OpenSrsLookupOutcome.WaitingRegistration:
                 return await EarlierAttemptAsync(connection, name, ct);
             case OpenSrsLookupOutcome.NotServiced:
-                return ValueResult<RegistrarOrder,
-                    RegistrarRefusalReason>.Refused(RegistrarRefusalReason.TldNotSupported);
+                return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Refused(
+                    RegistrarRefusalReason.TldNotSupported);
             default:
                 throw OpenSrsApiException.Undecided(OpenSrsAction.Lookup, lookup.ResponseCode);
         }
@@ -124,8 +124,12 @@ internal sealed class OpenSrsOrders
             OpenSrsContactMapper.ToOpenSrs(context.Contact),
             OpenSrsProfileCredentials.NewUsername(),
             OpenSrsProfileCredentials.NewPassword());
-        return await OrderOutcomeAsync(connection, name, await _api.SendAsync(connection, command, ct),
-            OpenSrsRefusalScope.Register, ct);
+        return await OrderOutcomeAsync(
+            connection,
+            name,
+            await _api.SendAsync(connection, command, ct),
+            OpenSrsRefusalScope.Register,
+            ct);
     }
 
     /// <summary>
@@ -134,8 +138,9 @@ internal sealed class OpenSrsOrders
     /// <param name="context">The transfer.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The order, which asks to be polled until the transfer completes, or a refusal.</returns>
-    public async Task<ValueResult<RegistrarOrder,
-        RegistrarRefusalReason>> TransferAsync(RegistrarTransferContext context, CancellationToken ct)
+    public async Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> TransferAsync(
+        RegistrarTransferContext context,
+        CancellationToken ct)
     {
         if (OpenSrsConnections.From(context.Connection) is not { } connection)
         {
@@ -144,8 +149,8 @@ internal sealed class OpenSrsOrders
 
         if (OpenSrsDomainName.Parse(context.DomainName) is not { } name)
         {
-            return ValueResult<RegistrarOrder,
-                RegistrarRefusalReason>.Refused(RegistrarRefusalReason.TransferNotAllowed);
+            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Refused(
+                RegistrarRefusalReason.TransferNotAllowed);
         }
 
         if (await _directory.FindAsync(connection, name, ct) is { } held)
@@ -154,8 +159,8 @@ internal sealed class OpenSrsOrders
         }
 
         var check = await _api.SendAsync(connection, OpenSrsCommands.CheckTransfer(name), ct);
-        var state = OpenSrsTransferState.From(check) ?? throw OpenSrsApiException.Undecided(OpenSrsAction.CheckTransfer,
-            check.ResponseCode);
+        var state = OpenSrsTransferState.From(check)
+            ?? throw OpenSrsApiException.Undecided(OpenSrsAction.CheckTransfer, check.ResponseCode);
         if (state.SupplierUnavailable)
         {
             throw OpenSrsApiException.Undecided(OpenSrsAction.CheckTransfer, check.ResponseCode);
@@ -171,8 +176,8 @@ internal sealed class OpenSrsOrders
             case true:
                 break;
             case false:
-                return ValueResult<RegistrarOrder,
-                    RegistrarRefusalReason>.Refused(RegistrarRefusalReason.TransferNotAllowed);
+                return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Refused(
+                    RegistrarRefusalReason.TransferNotAllowed);
             default:
                 throw OpenSrsApiException.Undecided(OpenSrsAction.CheckTransfer, check.ResponseCode);
         }
@@ -184,15 +189,20 @@ internal sealed class OpenSrsOrders
             OpenSrsContactMapper.ToOpenSrs(context.Contact),
             OpenSrsProfileCredentials.NewUsername(),
             OpenSrsProfileCredentials.NewPassword());
-        return await OrderOutcomeAsync(connection, name, await _api.SendAsync(connection, command, ct),
-            OpenSrsRefusalScope.Transfer, ct);
+        return await OrderOutcomeAsync(
+            connection,
+            name,
+            await _api.SendAsync(connection, command, ct),
+            OpenSrsRefusalScope.Transfer,
+            ct);
     }
 
     /// <summary>Renews a domain, unless its expiry already is at or past the host's expiry plus the years.</summary>
     /// <param name="context">The renewal.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The order with the new expiry when OpenSRS reports one, not found, or a refusal.</returns>
-    public async Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> RenewAsync(RegistrarRenewContext context,
+    public async Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> RenewAsync(
+        RegistrarRenewContext context,
         CancellationToken ct)
     {
         if (OpenSrsConnections.From(context.Connection) is not { } connection)
@@ -221,21 +231,23 @@ internal sealed class OpenSrsOrders
             return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(ActiveOrder(name, held));
         }
 
-        var reply = await _api.SendAsync(connection, OpenSrsCommands.Renew(name, context.Years, autoRenew, expiry.Year),
+        var reply = await _api.SendAsync(
+            connection,
+            OpenSrsCommands.Renew(name, context.Years, autoRenew, expiry.Year),
             ct);
         if (reply.IsOk)
         {
             var renewed = OpenSrsDates.Parse(reply.Attributes.Text(OpenSrsKeys.RegistrationExpirationDate));
-            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(new RegistrarOrder(name.Value, renewed,
-                false));
+            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(
+                new RegistrarOrder(name.Value, renewed, false));
         }
 
         if (!reply.IsSuccess && reply.Is(OpenSrsResponseCode.AlreadyRenewed))
         {
             var after = await _directory.FindAsync(connection, name, ct)
                 ?? throw OpenSrsApiException.Undecided(OpenSrsAction.Renew, reply.ResponseCode);
-            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(new RegistrarOrder(name.Value,
-                after.ExpiresAt, false));
+            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(
+                new RegistrarOrder(name.Value, after.ExpiresAt, false));
         }
 
         if (OpenSrsRefusals.For(OpenSrsRefusalScope.Renew, reply) is { } reason)
@@ -250,8 +262,9 @@ internal sealed class OpenSrsOrders
     /// <param name="context">The account and the domain.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The order, still asking to be polled while OpenSRS works on it, or not found.</returns>
-    public async Task<ValueResult<RegistrarOrder,
-        RegistrarRefusalReason>> CheckDomainActiveAsync(RegistrarDomainContext context, CancellationToken ct)
+    public async Task<ValueResult<RegistrarOrder, RegistrarRefusalReason>> CheckDomainActiveAsync(
+        RegistrarDomainContext context,
+        CancellationToken ct)
     {
         if (OpenSrsConnections.From(context.Connection) is not { } connection)
         {
@@ -269,8 +282,8 @@ internal sealed class OpenSrsOrders
         }
 
         var check = await _api.SendAsync(connection, OpenSrsCommands.CheckTransfer(name), ct);
-        var state = OpenSrsTransferState.From(check) ?? throw OpenSrsApiException.Undecided(OpenSrsAction.CheckTransfer,
-            check.ResponseCode);
+        var state = OpenSrsTransferState.From(check)
+            ?? throw OpenSrsApiException.Undecided(OpenSrsAction.CheckTransfer, check.ResponseCode);
         if (state.IsPending)
         {
             return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(PendingOrder(name));
@@ -288,9 +301,12 @@ internal sealed class OpenSrsOrders
     /// <summary>Cancels a transfer in that waits for the approval of the owner.</summary>
     /// <param name="context">The account and the domain.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>Done, already cancelled, not found for a domain without a transfer, or a refusal for a transfer that
-    /// can no longer be cancelled.</returns>
-    public async Task<OperationResult<RegistrarRefusalReason>> CancelTransferAsync(RegistrarDomainContext context,
+    /// <returns>
+    /// Done, already cancelled, not found for a domain without a transfer,
+    /// or a refusal for a transfer that can no longer be cancelled.
+    /// </returns>
+    public async Task<OperationResult<RegistrarRefusalReason>> CancelTransferAsync(
+        RegistrarDomainContext context,
         CancellationToken ct)
     {
         if (OpenSrsConnections.From(context.Connection) is not { } connection)
@@ -304,13 +320,15 @@ internal sealed class OpenSrsOrders
         }
 
         var check = await _api.SendAsync(connection, OpenSrsCommands.CheckTransfer(name), ct);
-        var state = OpenSrsTransferState.From(check) ?? throw OpenSrsApiException.Undecided(OpenSrsAction.CheckTransfer,
-            check.ResponseCode);
+        var state = OpenSrsTransferState.From(check)
+            ?? throw OpenSrsApiException.Undecided(OpenSrsAction.CheckTransfer, check.ResponseCode);
         switch (state.Status)
         {
             case OpenSrsTransferStatus.PendingOwner:
-                await _api.SendExpectingSuccessAsync(connection, OpenSrsCommands.CancelTransfer(name,
-                    connection.Username), ct);
+                await _api.SendExpectingSuccessAsync(
+                    connection,
+                    OpenSrsCommands.CancelTransfer(name, connection.Username),
+                    ct);
                 return OperationResult<RegistrarRefusalReason>.Done();
             case OpenSrsTransferStatus.Cancelled:
                 return OperationResult<RegistrarRefusalReason>.AlreadyDone();
@@ -354,8 +372,8 @@ internal sealed class OpenSrsOrders
         return OpenSrsReplyReader.HasPendingOrder(orders) switch
         {
             true => ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(PendingOrder(name)),
-            false => ValueResult<RegistrarOrder,
-                RegistrarRefusalReason>.Refused(RegistrarRefusalReason.DomainUnavailable),
+            false => ValueResult<RegistrarOrder, RegistrarRefusalReason>.Refused(
+                RegistrarRefusalReason.DomainUnavailable),
             null => throw OpenSrsApiException.Undecided(OpenSrsAction.GetOrdersByDomain, orders.ResponseCode),
         };
     }
