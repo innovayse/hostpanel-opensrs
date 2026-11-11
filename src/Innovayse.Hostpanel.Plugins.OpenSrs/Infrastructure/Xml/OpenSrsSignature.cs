@@ -7,8 +7,10 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Infrastructure.Xml;
 internal static class OpenSrsSignature
 {
     /// <summary>
-    /// Signs the exact bytes of a command. The signature is the MD5 digest, in lower case hexadecimal, of the digest of the
-    /// document followed by the key, followed by the key again. MD5 is what the protocol prescribes; the plugin gains no
+    /// Signs the exact bytes of a command. The signature is the MD5 digest, in lower case hexadecimal, of the digest of
+    /// the
+    /// document followed by the key, followed by the key again. MD5 is what the protocol prescribes; the plugin gains
+    /// no
     /// security from it and relies on HTTPS for the secrecy of the exchange.
     /// </summary>
     /// <param name="body">The bytes of the document, exactly as they are sent.</param>

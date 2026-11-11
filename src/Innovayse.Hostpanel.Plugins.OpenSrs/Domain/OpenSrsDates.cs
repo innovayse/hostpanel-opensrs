@@ -13,7 +13,8 @@ internal static class OpenSrsDates
     /// <returns>The moment, or <see langword="null"/> when the text is missing or does not have the format.</returns>
     public static DateTimeOffset? Parse(string? text)
     {
-        if (DateTimeOffset.TryParseExact(text, Format, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var moment))
+        if (DateTimeOffset.TryParseExact(text, Format, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal,
+            out var moment))
         {
             return moment;
         }

@@ -1,6 +1,8 @@
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
-/// <summary>The commands of the OpenSRS XML API that this plugin sends. The values start at 1 and 0 is not valid.</summary>
+/// <summary>
+/// The commands of the OpenSRS XML API that this plugin sends. The values start at 1 and 0 is not valid.
+/// </summary>
 internal enum OpenSrsAction
 {
     /// <summary>Asks whether a domain name can be registered.</summary>

@@ -4,7 +4,9 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Infrastructure.Xml;
 
-/// <summary>Writes a command as the XML document of the OpenSRS protocol. Every text is escaped by the XML writer.</summary>
+/// <summary>
+/// Writes a command as the XML document of the OpenSRS protocol. Every text is escaped by the XML writer.
+/// </summary>
 internal static class OpenSrsXmlWriter
 {
     /// <summary>Writes a command.</summary>

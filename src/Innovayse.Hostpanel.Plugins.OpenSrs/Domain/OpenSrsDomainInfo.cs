@@ -5,11 +5,14 @@ internal sealed class OpenSrsDomainInfo
 {
     /// <summary>Initializes a new instance of the <see cref="OpenSrsDomainInfo"/> class.</summary>
     /// <param name="isSponsored">Whether the domain is held under the reseller profile.</param>
-    /// <param name="expiresAt">When the registration ends, or <see langword="null"/> when the answer has no readable date.</param>
+    /// <param name="expiresAt">When the registration ends, or <see langword="null"/> when the answer has no readable
+    /// date.</param>
     /// <param name="autoRenew">The automatic renewal flag, or <see langword="null"/> when the answer has none.</param>
-    /// <param name="letExpire">The flag that lets the domain expire silently, or <see langword="null"/> when the answer has none.</param>
+    /// <param name="letExpire">The flag that lets the domain expire silently, or <see langword="null"/> when the answer
+    /// has none.</param>
     /// <param name="nameservers">The names of the nameservers, in their order.</param>
-    /// <param name="owner">The contact of the owner in the form of OpenSRS, or <see langword="null"/> when the answer has none.</param>
+    /// <param name="owner">The contact of the owner in the form of OpenSRS, or <see langword="null"/> when the answer
+    /// has none.</param>
     public OpenSrsDomainInfo(
         bool isSponsored,
         DateTimeOffset? expiresAt,
@@ -26,27 +29,37 @@ internal sealed class OpenSrsDomainInfo
         Owner = owner;
     }
 
-    /// <summary>Gets a value that says the domain is held under the reseller profile, not under another reseller.</summary>
+    /// <summary>
+    /// Gets a value that says the domain is held under the reseller profile, not under another reseller.
+    /// </summary>
     public bool IsSponsored { get; }
 
-    /// <summary>Gets when the registration ends, or <see langword="null"/> when the answer has no readable date.</summary>
+    /// <summary>
+    /// Gets when the registration ends, or <see langword="null"/> when the answer has no readable date.
+    /// </summary>
     public DateTimeOffset? ExpiresAt { get; }
 
     /// <summary>Gets the automatic renewal flag, or <see langword="null"/> when the answer has none.</summary>
     public bool? AutoRenew { get; }
 
-    /// <summary>Gets the flag that lets the domain expire silently, or <see langword="null"/> when the answer has none.</summary>
+    /// <summary>
+    /// Gets the flag that lets the domain expire silently, or <see langword="null"/> when the answer has none.
+    /// </summary>
     public bool? LetExpire { get; }
 
     /// <summary>Gets the names of the nameservers, lower case, in their order.</summary>
     public IReadOnlyList<string> Nameservers { get; }
 
-    /// <summary>Gets the contact of the owner in the form of OpenSRS, or <see langword="null"/> when the answer has none. Personal data.</summary>
+    /// <summary>
+    /// Gets the contact of the owner in the form of OpenSRS, or <see langword="null"/> when the answer has none.
+    /// Personal data.
+    /// </summary>
     public OpenSrsAssoc? Owner { get; }
 
     /// <summary>Reads the answer to an <c>all_info</c> query.</summary>
     /// <param name="reply">The successful answer.</param>
-    /// <returns>What the answer reports, or <see langword="null"/> when it does not say whether the reseller holds the domain.</returns>
+    /// <returns>What the answer reports, or <see langword="null"/> when it does not say whether the reseller holds the
+    /// domain.</returns>
     public static OpenSrsDomainInfo? From(OpenSrsReply reply)
     {
         var attributes = reply.Attributes;
@@ -89,13 +102,15 @@ internal sealed class OpenSrsDomainInfo
         {
             if (item is OpenSrsAssoc entry && entry.Text(OpenSrsKeys.NameserverName) is { Length: > 0 } name)
             {
-                var position = int.TryParse(entry.Text(OpenSrsKeys.NameserverSortOrderReply), out var parsed) ? parsed : int.MaxValue;
+                var position = int.TryParse(entry.Text(OpenSrsKeys.NameserverSortOrderReply), out var parsed) ? parsed
+                    : int.MaxValue;
                 entries.Add((position, index, name.Trim().ToLowerInvariant()));
             }
 
             index++;
         }
 
-        return entries.OrderBy(entry => entry.Position).ThenBy(entry => entry.Index).Select(entry => entry.Name).ToList();
+        return entries.OrderBy(entry => entry.Position).ThenBy(entry => entry.Index).Select(entry
+            => entry.Name).ToList();
     }
 }

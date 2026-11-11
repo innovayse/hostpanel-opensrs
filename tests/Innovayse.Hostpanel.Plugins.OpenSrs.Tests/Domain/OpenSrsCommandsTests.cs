@@ -3,19 +3,25 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Domain;
 
-/// <summary>The commands the plugin builds carry what OpenSRS expects, named the way the API reference names it.</summary>
+/// <summary>
+/// The commands the plugin builds carry what OpenSRS expects, named the way the API reference names it.
+/// </summary>
 public sealed class OpenSrsCommandsTests
 {
     /// <summary>The domain every test uses.</summary>
     private static readonly OpenSrsDomainName Name = OpenSrsDomainName.Parse("example.com")!;
 
-    /// <summary>A registration carries the period, the flags, the nameservers with positions from 1 and the contact for three roles.</summary>
+    /// <summary>
+    /// A registration carries the period, the flags, the nameservers with positions from 1 and the contact for three
+    /// roles.
+    /// </summary>
     [Fact]
     public void Register_CarriesWhatTheReferenceAsks()
     {
         var contact = OpenSrsAssoc.Empty.With("first_name", "Example");
 
-        var command = OpenSrsCommands.Register(Name, 2, true, false, ["ns1.example.test", "ns2.example.test"], contact, "profileuser", "profilepassword");
+        var command = OpenSrsCommands.Register(Name, 2, true, false, ["ns1.example.test", "ns2.example.test"], contact,
+            "profileuser", "profilepassword");
 
         Assert.Equal(OpenSrsAction.SwRegister, command.Action);
         var attributes = command.Attributes!;
@@ -40,7 +46,8 @@ public sealed class OpenSrsCommandsTests
     [Fact]
     public void Register_WithoutNameservers_UsesTheResellersOwn()
     {
-        var command = OpenSrsCommands.Register(Name, 1, false, false, [], OpenSrsAssoc.Empty, "profileuser", "profilepassword");
+        var command = OpenSrsCommands.Register(Name, 1, false, false, [], OpenSrsAssoc.Empty, "profileuser",
+            "profilepassword");
 
         Assert.Equal("0", command.Attributes!.Text("custom_nameservers"));
         Assert.Null(command.Attributes.Get("nameserver_list"));
@@ -50,7 +57,8 @@ public sealed class OpenSrsCommandsTests
     [Fact]
     public void Transfer_CarriesTheAuthorizationCode()
     {
-        var command = OpenSrsCommands.Transfer(Name, "SYNTH-CODE", false, OpenSrsAssoc.Empty, "profileuser", "profilepassword");
+        var command = OpenSrsCommands.Transfer(Name, "SYNTH-CODE", false, OpenSrsAssoc.Empty, "profileuser",
+            "profilepassword");
 
         Assert.Equal("transfer", command.Attributes!.Text("reg_type"));
         Assert.Equal("SYNTH-CODE", command.Attributes.Text("auth_info"));

@@ -4,7 +4,10 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Application;
 
-/// <summary>The checks the SDK ships for a registrar plugin, run against the plugin over the fake OpenSRS: the promises the compiler cannot see.</summary>
+/// <summary>
+/// The checks the SDK ships for a registrar plugin, run against the plugin over the fake OpenSRS: the promises the
+/// compiler cannot see.
+/// </summary>
 public sealed class OpenSrsContractTests
 {
     /// <summary>The domain the contract checks write to.</summary>
@@ -15,7 +18,8 @@ public sealed class OpenSrsContractTests
     public async Task Register_IsIdempotent()
     {
         var harness = new OpenSrsHarness(new FakeOpenSrsServer());
-        var context = new RegistrarRegisterContext(OpenSrsHarness.Connection(), "new.example", 2, false, true, [], OpenSrsHarness.SampleContact);
+        var context = new RegistrarRegisterContext(OpenSrsHarness.Connection(), "new.example", 2, false, true, [],
+            OpenSrsHarness.SampleContact);
 
         var first = await RegistrarContract.AssertRegisterIsIdempotentAsync(harness.Plugin, context);
 
@@ -29,7 +33,8 @@ public sealed class OpenSrsContractTests
     public async Task Transfer_IsIdempotent()
     {
         var harness = new OpenSrsHarness(new FakeOpenSrsServer());
-        var context = new RegistrarTransferContext(OpenSrsHarness.Connection(), "moved.example", "SYNTH-EPP-5521", false, OpenSrsHarness.SampleContact);
+        var context = new RegistrarTransferContext(OpenSrsHarness.Connection(), "moved.example", "SYNTH-EPP-5521",
+            false, OpenSrsHarness.SampleContact);
 
         var first = await RegistrarContract.AssertTransferIsIdempotentAsync(harness.Plugin, context);
 
@@ -58,7 +63,8 @@ public sealed class OpenSrsContractTests
         var harness = new OpenSrsHarness(new FakeOpenSrsServer());
         harness.Server.TransferStatus["moved.example"] = "pending_owner";
 
-        await RegistrarContract.AssertCancelTransferIsIdempotentAsync(harness.Plugin, OpenSrsHarness.DomainContext("moved.example"));
+        await RegistrarContract.AssertCancelTransferIsIdempotentAsync(harness.Plugin,
+            OpenSrsHarness.DomainContext("moved.example"));
 
         Assert.Equal(1, harness.Server.Count("CANCEL_TRANSFER"));
     }
@@ -69,7 +75,8 @@ public sealed class OpenSrsContractTests
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 
-        await RegistrarContract.AssertInitiateOutgoingTransferIsIdempotentAsync(harness.Plugin, OpenSrsHarness.DomainContext());
+        await RegistrarContract.AssertInitiateOutgoingTransferIsIdempotentAsync(harness.Plugin,
+            OpenSrsHarness.DomainContext());
 
         Assert.False(harness.Server.Find(Held)!.Locked);
     }
@@ -79,7 +86,8 @@ public sealed class OpenSrsContractTests
     public async Task SetNameservers_IsIdempotent()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
-        var context = new RegistrarNameserversContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain(), ["ns3.example.test", "ns4.example.test"]);
+        var context = new RegistrarNameserversContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain(),
+            ["ns3.example.test", "ns4.example.test"]);
 
         await RegistrarContract.AssertSetNameserversIsIdempotentAsync(harness.Plugin, context);
 
@@ -93,7 +101,8 @@ public sealed class OpenSrsContractTests
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 
-        await RegistrarContract.AssertSetAutoRenewIsIdempotentAsync(harness.Plugin, new RegistrarFlagContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain(), true));
+        await RegistrarContract.AssertSetAutoRenewIsIdempotentAsync(harness.Plugin,
+            new RegistrarFlagContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain(), true));
 
         Assert.True(harness.Server.Find(Held)!.AutoRenew);
     }
@@ -104,7 +113,8 @@ public sealed class OpenSrsContractTests
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 
-        await RegistrarContract.AssertSetWhoisPrivacyIsIdempotentAsync(harness.Plugin, new RegistrarFlagContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain(), true));
+        await RegistrarContract.AssertSetWhoisPrivacyIsIdempotentAsync(harness.Plugin,
+            new RegistrarFlagContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain(), true));
 
         Assert.Equal("enabled", harness.Server.Find(Held)!.Privacy);
     }
@@ -115,7 +125,8 @@ public sealed class OpenSrsContractTests
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 
-        await RegistrarContract.AssertSetRegistrarLockIsIdempotentAsync(harness.Plugin, new RegistrarFlagContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain(), false));
+        await RegistrarContract.AssertSetRegistrarLockIsIdempotentAsync(harness.Plugin,
+            new RegistrarFlagContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain(), false));
 
         Assert.False(harness.Server.Find(Held)!.Locked);
     }
@@ -127,12 +138,15 @@ public sealed class OpenSrsContractTests
         var harness = OpenSrsHarness.WithHeldDomain();
         var contact = OpenSrsHarness.SampleContact with { City = "Another City" };
 
-        await RegistrarContract.AssertSetContactIsIdempotentAsync(harness.Plugin, new RegistrarContactContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain(), contact));
+        await RegistrarContract.AssertSetContactIsIdempotentAsync(harness.Plugin,
+            new RegistrarContactContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain(), contact));
 
         Assert.Equal(1, harness.Server.Count("MODIFY"));
     }
 
-    /// <summary>Every read of a domain the reseller holds answers a value, or the not supported the interface allows.</summary>
+    /// <summary>
+    /// Every read of a domain the reseller holds answers a value, or the not supported the interface allows.
+    /// </summary>
     [Fact]
     public async Task Reads_AnswerValues()
     {
@@ -141,16 +155,22 @@ public sealed class OpenSrsContractTests
         await RegistrarContract.AssertReadsAnswerValuesAsync(harness.Plugin, OpenSrsHarness.DomainContext());
     }
 
-    /// <summary>Every operation on a domain the reseller does not hold answers not found, or the not supported the interface allows, and none throws.</summary>
+    /// <summary>
+    /// Every operation on a domain the reseller does not hold answers not found, or the not supported the interface
+    /// allows, and none throws.
+    /// </summary>
     [Fact]
     public async Task UnknownDomain_IsNotFound()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 
-        await RegistrarContract.AssertUnknownDomainIsNotFoundAsync(harness.Plugin, OpenSrsHarness.DomainContext("missing.example"));
+        await RegistrarContract.AssertUnknownDomainIsNotFoundAsync(harness.Plugin,
+            OpenSrsHarness.DomainContext("missing.example"));
     }
 
-    /// <summary>The connection test answers for a good key, a wrong key and an unreachable registrar instead of throwing.</summary>
+    /// <summary>
+    /// The connection test answers for a good key, a wrong key and an unreachable registrar instead of throwing.
+    /// </summary>
     [Fact]
     public async Task TestConnection_Answers()
     {
@@ -159,9 +179,12 @@ public sealed class OpenSrsContractTests
         var down = OpenSrsHarness.WithHeldDomain();
         down.Server.Override = _ => throw new HttpRequestException("down");
 
-        var connected = await RegistrarContract.AssertTestConnectionAnswersAsync(good.Plugin, new RegistrarTestConnectionContext(OpenSrsHarness.Connection()));
-        var refused = await RegistrarContract.AssertTestConnectionAnswersAsync(wrongKey.Plugin, new RegistrarTestConnectionContext(OpenSrsHarness.Connection("wrong-key")));
-        var unreachable = await RegistrarContract.AssertTestConnectionAnswersAsync(down.Plugin, new RegistrarTestConnectionContext(OpenSrsHarness.Connection()));
+        var connected = await RegistrarContract.AssertTestConnectionAnswersAsync(good.Plugin,
+            new RegistrarTestConnectionContext(OpenSrsHarness.Connection()));
+        var refused = await RegistrarContract.AssertTestConnectionAnswersAsync(wrongKey.Plugin,
+            new RegistrarTestConnectionContext(OpenSrsHarness.Connection("wrong-key")));
+        var unreachable = await RegistrarContract.AssertTestConnectionAnswersAsync(down.Plugin,
+            new RegistrarTestConnectionContext(OpenSrsHarness.Connection()));
 
         Assert.Equal(PanelConnectionOutcome.Connected, connected.Outcome);
         Assert.Equal(PanelConnectionOutcome.AuthenticationFailed, refused.Outcome);

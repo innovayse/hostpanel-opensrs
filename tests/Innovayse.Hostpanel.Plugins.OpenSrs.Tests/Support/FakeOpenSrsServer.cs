@@ -9,7 +9,8 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 
 /// <summary>
-/// The fake OpenSRS: a small stateful model of the reseller account behind a fake HTTP handler. It checks the signature the
+/// The fake OpenSRS: a small stateful model of the reseller account behind a fake HTTP handler. It checks the signature
+/// the
 /// way OpenSRS does, answers the commands the plugin sends from the model and changes the model the way OpenSRS would,
 /// so a repeated command meets the state the first one left. It uses the response codes of the published list.
 /// </summary>
@@ -48,7 +49,10 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
     /// <summary>Gets or sets the response code of a refused registration.</summary>
     public int RejectCode { get; set; } = 440;
 
-    /// <summary>Gets or sets a hook that may answer a command instead of the model; <see langword="null"/> from the hook means the model answers.</summary>
+    /// <summary>
+    /// Gets or sets a hook that may answer a command instead of the model; <see langword="null"/> from the hook means
+    /// the model answers.
+    /// </summary>
     public Func<FakeRequest, HttpResponseMessage?>? Override { get; set; }
 
     /// <summary>Adds a domain the reseller holds.</summary>
@@ -56,7 +60,8 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
     /// <returns>The domain, to be adjusted.</returns>
     public FakeDomain AddDomain(string name)
     {
-        var domain = new FakeDomain { Name = name, Owner = OpenSrsContactMapper.ToOpenSrs(OpenSrsHarness.SampleContact) };
+        var domain = new FakeDomain { Name = name,
+            Owner = OpenSrsContactMapper.ToOpenSrs(OpenSrsHarness.SampleContact) };
         _domains[name] = domain;
         return domain;
     }
@@ -81,11 +86,13 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
     /// <param name="request">The request.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The answer.</returns>
-    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+        CancellationToken cancellationToken)
     {
         var body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken);
         var document = XDocument.Parse(body);
-        var top = (OpenSrsAssoc)FakeXml.Read(document.Root!.Element("body")!.Element("data_block")!.Elements().Single());
+        var top = (OpenSrsAssoc)FakeXml.Read(document.Root!.Element("body")!.Element("data_block")!.Elements()
+            .Single());
         var recorded = new FakeRequest(
             top.Text("action") ?? string.Empty,
             top.Text("object") ?? string.Empty,
@@ -225,7 +232,8 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
         {
             case "all_info":
                 var servers = new OpenSrsList(domain.Nameservers
-                    .Select((server, index) => (OpenSrsValue)OpenSrsAssoc.Empty.With("name", server).With("sort_order", (index + 1).ToString(CultureInfo.InvariantCulture)))
+                    .Select((server, index) => (OpenSrsValue)OpenSrsAssoc.Empty.With("name", server).With("sort_order",
+                        (index + 1).ToString(CultureInfo.InvariantCulture)))
                     .ToList());
                 return Reply(
                     200,
@@ -285,7 +293,8 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
                 domain.Owner = attributes.Assoc("contact_set")?.Assoc("owner") ?? OpenSrsAssoc.Empty;
                 if (attributes.List("nameserver_list") is { } servers)
                 {
-                    domain.Nameservers = servers.Items.OfType<OpenSrsAssoc>().Select(server => server.Text("name") ?? string.Empty).ToList();
+                    domain.Nameservers = servers.Items.OfType<OpenSrsAssoc>().Select(server => server.Text("name")
+                        ?? string.Empty).ToList();
                 }
 
                 return Reply(200, true, OpenSrsAssoc.Empty.With("id", "1004").With("registration_code", "SYNTH"));
@@ -339,8 +348,10 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
             return Reply(541, false, null);
         }
 
-        domain.Expires = domain.Expires.AddYears(int.Parse(attributes.Text("period") ?? "1", CultureInfo.InvariantCulture));
-        return Reply(200, true, OpenSrsAssoc.Empty.With("registration expiration date", Date(domain.Expires)).With("order_id", "3001"));
+        domain.Expires = domain.Expires.AddYears(int.Parse(attributes.Text("period") ?? "1",
+            CultureInfo.InvariantCulture));
+        return Reply(200, true, OpenSrsAssoc.Empty.With("registration expiration date",
+            Date(domain.Expires)).With("order_id", "3001"));
     }
 
     /// <summary>Answers a modification.</summary>
@@ -392,7 +403,8 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
             return Reply(480, false, null);
         }
 
-        var assigned = attributes.List("assign_ns")?.Items.OfType<OpenSrsScalar>().Select(scalar => scalar.Text).ToList() ?? [];
+        var assigned = attributes.List("assign_ns")?.Items.OfType<OpenSrsScalar>().Select(scalar
+            => scalar.Text).ToList() ?? [];
         if (assigned.Any(server => !server.Contains('.')))
         {
             return Reply(465, false, null);
@@ -409,7 +421,8 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
     {
         var statuses = Orders.GetValueOrDefault(name) ?? [];
         var list = new OpenSrsList(statuses
-            .Select((status, index) => (OpenSrsValue)OpenSrsAssoc.Empty.With("id", (index + 1).ToString(CultureInfo.InvariantCulture)).With("status", status).With("type", "new"))
+            .Select((status, index) => (OpenSrsValue)OpenSrsAssoc.Empty.With("id",
+                (index + 1).ToString(CultureInfo.InvariantCulture)).With("status", status).With("type", "new"))
             .ToList());
         return Reply(200, true, OpenSrsAssoc.Empty.With("orders", list));
     }

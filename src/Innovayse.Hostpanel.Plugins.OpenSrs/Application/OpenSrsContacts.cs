@@ -8,7 +8,10 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 
-/// <summary>The operations on the registrant contact of a domain. The contact is personal data: it is never logged or put in an exception.</summary>
+/// <summary>
+/// The operations on the registrant contact of a domain. The contact is personal data: it is never logged or put in an
+/// exception.
+/// </summary>
 internal sealed class OpenSrsContacts
 {
     /// <summary>The port to OpenSRS.</summary>
@@ -30,7 +33,8 @@ internal sealed class OpenSrsContacts
     /// <param name="context">The account and the domain.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The contact, or not found when OpenSRS holds none.</returns>
-    public Task<ValueResult<RegistrarContact, RegistrarRefusalReason>> GetContactAsync(RegistrarDomainContext context, CancellationToken ct)
+    public Task<ValueResult<RegistrarContact, RegistrarRefusalReason>> GetContactAsync(RegistrarDomainContext context,
+        CancellationToken ct)
     {
         return _gate.ReadAsync(
             context.Connection,
@@ -42,7 +46,8 @@ internal sealed class OpenSrsContacts
                     return Task.FromResult(ValueResult<RegistrarContact, RegistrarRefusalReason>.NotFound());
                 }
 
-                var contact = OpenSrsContactMapper.ToContact(owner) ?? throw OpenSrsApiException.Incomplete(OpenSrsAction.Get);
+                var contact = OpenSrsContactMapper.ToContact(owner)
+                    ?? throw OpenSrsApiException.Incomplete(OpenSrsAction.Get);
                 return Task.FromResult(ValueResult<RegistrarContact, RegistrarRefusalReason>.Done(contact));
             },
             ct);
@@ -52,7 +57,8 @@ internal sealed class OpenSrsContacts
     /// <param name="context">The account, the domain and the contact.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Done, already that contact, or a refusal.</returns>
-    public Task<OperationResult<RegistrarRefusalReason>> SetContactAsync(RegistrarContactContext context, CancellationToken ct)
+    public Task<OperationResult<RegistrarRefusalReason>> SetContactAsync(RegistrarContactContext context,
+        CancellationToken ct)
     {
         return _gate.ChangeAsync(
             context.Connection,
@@ -60,12 +66,14 @@ internal sealed class OpenSrsContacts
             async held =>
             {
                 var wanted = OpenSrsContactMapper.Normalize(context.Contact);
-                if (held.Info.Owner is { } owner && OpenSrsContactMapper.ToContact(owner) is { } current && OpenSrsContactMapper.Normalize(current) == wanted)
+                if (held.Info.Owner is { } owner && OpenSrsContactMapper.ToContact(owner) is { } current
+                    && OpenSrsContactMapper.Normalize(current) == wanted)
                 {
                     return OperationResult<RegistrarRefusalReason>.AlreadyDone();
                 }
 
-                var reply = await _api.SendAsync(held.Connection, OpenSrsCommands.SetContact(held.Name, OpenSrsContactMapper.ToOpenSrs(wanted)), ct);
+                var reply = await _api.SendAsync(held.Connection, OpenSrsCommands.SetContact(held.Name,
+                    OpenSrsContactMapper.ToOpenSrs(wanted)), ct);
                 return Judge(held, reply);
             },
             ct);
@@ -84,7 +92,8 @@ internal sealed class OpenSrsContacts
         if (reply.IsOk)
         {
             var entry = reply.Attributes.Assoc(OpenSrsKeys.Details)?.Assoc(held.Name.Value);
-            if (entry is null || !int.TryParse(entry.Text(OpenSrsKeys.ResponseCode), NumberStyles.None, CultureInfo.InvariantCulture, out var code))
+            if (entry is null || !int.TryParse(entry.Text(OpenSrsKeys.ResponseCode), NumberStyles.None,
+                CultureInfo.InvariantCulture, out var code))
             {
                 throw OpenSrsApiException.Incomplete(OpenSrsAction.Modify);
             }

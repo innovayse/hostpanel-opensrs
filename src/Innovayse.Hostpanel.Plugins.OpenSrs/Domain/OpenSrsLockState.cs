@@ -25,7 +25,8 @@ internal sealed class OpenSrsLockState
 
     /// <summary>Reads the answer to a status query.</summary>
     /// <param name="reply">The answer.</param>
-    /// <returns>The lock state, or <see langword="null"/> when the answer is not a success or lacks one of the three flags.</returns>
+    /// <returns>The lock state, or <see langword="null"/> when the answer is not a success or lacks one of the three
+    /// flags.</returns>
     public static OpenSrsLockState? From(OpenSrsReply reply)
     {
         if (!reply.IsOk)

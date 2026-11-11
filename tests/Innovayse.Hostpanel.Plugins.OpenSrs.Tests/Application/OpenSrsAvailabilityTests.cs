@@ -14,9 +14,11 @@ public sealed class OpenSrsAvailabilityTests
     /// <param name="harness">The harness.</param>
     /// <param name="name">The name.</param>
     /// <returns>The answer.</returns>
-    private static Task<ValueResult<RegistrarAvailability, RegistrarRefusalReason>> Ask(OpenSrsHarness harness, string name)
+    private static Task<ValueResult<RegistrarAvailability, RegistrarRefusalReason>> Ask(OpenSrsHarness harness,
+        string name)
     {
-        return harness.Plugin.CheckAvailabilityAsync(new RegistrarAvailabilityContext(OpenSrsHarness.Connection(), name), CancellationToken.None);
+        return harness.Plugin.CheckAvailabilityAsync(new RegistrarAvailabilityContext(OpenSrsHarness.Connection(),
+            name), CancellationToken.None);
     }
 
     /// <summary>A free name is available.</summary>
@@ -29,7 +31,9 @@ public sealed class OpenSrsAvailabilityTests
         Assert.True(result.Value?.IsAvailable);
     }
 
-    /// <summary>A name the reseller holds, a name taken by another reseller and a premium name are not available.</summary>
+    /// <summary>
+    /// A name the reseller holds, a name taken by another reseller and a premium name are not available.
+    /// </summary>
     [Fact]
     public async Task CheckAvailability_TakenOrPremium_IsNotAvailable()
     {

@@ -1,6 +1,8 @@
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 
-/// <summary>The outcome of looking for the domain an operation names: found, not held, or not allowed to look.</summary>
+/// <summary>
+/// The outcome of looking for the domain an operation names: found, not held, or not allowed to look.
+/// </summary>
 internal sealed class OpenSrsResolution
 {
     /// <summary>Initializes a new instance of the <see cref="OpenSrsResolution"/> class.</summary>

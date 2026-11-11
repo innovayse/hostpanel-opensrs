@@ -3,7 +3,9 @@ using Microsoft.Extensions.Logging;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 
-/// <summary>A logger for the plugin that keeps every formatted line, so a test can assert what was and was not logged.</summary>
+/// <summary>
+/// A logger for the plugin that keeps every formatted line, so a test can assert what was and was not logged.
+/// </summary>
 internal sealed class RecordingLogger : ILogger<OpenSrsRegistrarPlugin>
 {
     /// <summary>The formatted log lines, oldest first.</summary>
@@ -26,7 +28,8 @@ internal sealed class RecordingLogger : ILogger<OpenSrsRegistrarPlugin>
     }
 
     /// <inheritdoc/>
-    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState,
+        Exception?, string> formatter)
     {
         _messages.Add(formatter(state, exception));
     }

@@ -24,9 +24,13 @@ internal static class OpenSrsLimits
     /// <summary>The deepest nesting of values the plugin reads in an answer.</summary>
     public const int MaxValueDepth = 16;
 
-    /// <summary>The length of the user name of the registrant profile an order creates; OpenSRS takes 3 to 20 characters.</summary>
+    /// <summary>
+    /// The length of the user name of the registrant profile an order creates; OpenSRS takes 3 to 20 characters.
+    /// </summary>
     public const int ProfileUsernameLength = 16;
 
-    /// <summary>The length of the password of the registrant profile an order creates; OpenSRS takes 10 to 20 characters.</summary>
+    /// <summary>
+    /// The length of the password of the registrant profile an order creates; OpenSRS takes 10 to 20 characters.
+    /// </summary>
     public const int ProfilePasswordLength = 20;
 }

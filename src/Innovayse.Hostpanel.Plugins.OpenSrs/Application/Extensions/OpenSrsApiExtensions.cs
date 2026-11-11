@@ -12,7 +12,8 @@ internal static class OpenSrsApiExtensions
     /// <param name="command">The command.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The successful answer.</returns>
-    /// <exception cref="OpenSrsApiException">Any answer other than success: the plugin does not know what it means.</exception>
+    /// <exception cref="OpenSrsApiException">Any answer other than success: the plugin does not know what it
+    /// means.</exception>
     public static async Task<OpenSrsReply> SendExpectingSuccessAsync(
         this IOpenSrsApi api,
         OpenSrsConnection connection,

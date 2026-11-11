@@ -29,7 +29,8 @@ public sealed class OpenSrsSettingsTests
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 
-        var result = await harness.Plugin.SetNameserversAsync(Servers("NS1.example.test", "ns2.EXAMPLE.test"), CancellationToken.None);
+        var result = await harness.Plugin.SetNameserversAsync(Servers("NS1.example.test", "ns2.EXAMPLE.test"),
+            CancellationToken.None);
 
         Assert.Equal(PanelOperationOutcome.AlreadyApplied, result.Outcome);
         Assert.Equal(0, harness.Server.Count("ADVANCED_UPDATE_NAMESERVERS"));
@@ -41,13 +42,18 @@ public sealed class OpenSrsSettingsTests
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 
-        var result = await harness.Plugin.SetNameserversAsync(Servers("ns2.example.test", "ns1.example.test"), CancellationToken.None);
+        var result = await harness.Plugin.SetNameserversAsync(Servers("ns2.example.test", "ns1.example.test"),
+            CancellationToken.None);
 
         Assert.Equal(PanelOperationOutcome.Succeeded, result.Outcome);
-        Assert.Equal(new[] { "ns2.example.test", "ns1.example.test" }, harness.Server.Find(OpenSrsHarness.Held)!.Nameservers);
+        Assert.Equal(new[] { "ns2.example.test", "ns1.example.test" },
+            harness.Server.Find(OpenSrsHarness.Held)!.Nameservers);
     }
 
-    /// <summary>An empty list or a blank entry is refused before anything is written, and a name OpenSRS rejects is refused with that reason.</summary>
+    /// <summary>
+    /// An empty list or a blank entry is refused before anything is written, and a name OpenSRS rejects is refused with
+    /// that reason.
+    /// </summary>
     [Fact]
     public async Task SetNameservers_InvalidList_IsRefused()
     {
@@ -60,22 +66,29 @@ public sealed class OpenSrsSettingsTests
         Assert.Equal(RegistrarRefusalReason.NameserverInvalid, empty.Reason);
         Assert.Equal(RegistrarRefusalReason.NameserverInvalid, blank.Reason);
         Assert.Equal(RegistrarRefusalReason.NameserverInvalid, rejected.Reason);
-        Assert.Equal(new[] { "ns1.example.test", "ns2.example.test" }, harness.Server.Find(OpenSrsHarness.Held)!.Nameservers);
+        Assert.Equal(new[] { "ns1.example.test", "ns2.example.test" },
+            harness.Server.Find(OpenSrsHarness.Held)!.Nameservers);
     }
 
-    /// <summary>The nothing to do answer of a modification that raced with another is an already applied outcome.</summary>
+    /// <summary>
+    /// The nothing to do answer of a modification that raced with another is an already applied outcome.
+    /// </summary>
     [Fact]
     public async Task SetAutoRenew_NothingToDo_IsAlreadyApplied()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
-        harness.Server.Override = request => request.Action == "MODIFY" ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(220, true, null)) : null;
+        harness.Server.Override = request => request.Action == "MODIFY" ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(220,
+            true, null)) : null;
 
         var result = await harness.Plugin.SetAutoRenewAsync(Flag(true), CancellationToken.None);
 
         Assert.Equal(PanelOperationOutcome.AlreadyApplied, result.Outcome);
     }
 
-    /// <summary>Switching renewal on clears the flag that lets the domain expire silently, and switching it off keeps that flag as it is.</summary>
+    /// <summary>
+    /// Switching renewal on clears the flag that lets the domain expire silently, and switching it off keeps that flag
+    /// as it is.
+    /// </summary>
     [Fact]
     public async Task SetAutoRenew_ClearsOrKeepsTheSilentExpiryFlag()
     {
@@ -106,7 +119,10 @@ public sealed class OpenSrsSettingsTests
         Assert.Equal(0, harness.Server.Count("MODIFY"));
     }
 
-    /// <summary>A top level domain without a lock is not supported for the lock switch, and is already prepared for an outgoing transfer.</summary>
+    /// <summary>
+    /// A top level domain without a lock is not supported for the lock switch, and is already prepared for an outgoing
+    /// transfer.
+    /// </summary>
     [Fact]
     public async Task Lock_TldWithoutALock_IsNotSupportedOrAlreadyPrepared()
     {
@@ -114,14 +130,17 @@ public sealed class OpenSrsSettingsTests
         harness.Server.Find(OpenSrsHarness.Held)!.LockSupported = false;
 
         var lockResult = await harness.Plugin.SetRegistrarLockAsync(Flag(true), CancellationToken.None);
-        var outgoing = await harness.Plugin.InitiateOutgoingTransferAsync(OpenSrsHarness.DomainContext(), CancellationToken.None);
+        var outgoing = await harness.Plugin.InitiateOutgoingTransferAsync(OpenSrsHarness.DomainContext(),
+            CancellationToken.None);
 
         Assert.Equal(PanelOperationOutcome.NotSupported, lockResult.Outcome);
         Assert.Equal(PanelOperationOutcome.AlreadyApplied, outgoing.Outcome);
         Assert.Equal(0, harness.Server.Count("MODIFY"));
     }
 
-    /// <summary>A lock that cannot be changed now is a refusal: as other for the switch and as not allowed for the transfer.</summary>
+    /// <summary>
+    /// A lock that cannot be changed now is a refusal: as other for the switch and as not allowed for the transfer.
+    /// </summary>
     [Fact]
     public async Task Lock_CannotBeChangedNow_IsRefused()
     {
@@ -129,7 +148,8 @@ public sealed class OpenSrsSettingsTests
         harness.Server.Find(OpenSrsHarness.Held)!.CanModifyLock = false;
 
         var lockResult = await harness.Plugin.SetRegistrarLockAsync(Flag(false), CancellationToken.None);
-        var outgoing = await harness.Plugin.InitiateOutgoingTransferAsync(OpenSrsHarness.DomainContext(), CancellationToken.None);
+        var outgoing = await harness.Plugin.InitiateOutgoingTransferAsync(OpenSrsHarness.DomainContext(),
+            CancellationToken.None);
 
         Assert.Equal(RegistrarRefusalReason.Other, lockResult.Reason);
         Assert.Equal(RegistrarRefusalReason.TransferNotAllowed, outgoing.Reason);

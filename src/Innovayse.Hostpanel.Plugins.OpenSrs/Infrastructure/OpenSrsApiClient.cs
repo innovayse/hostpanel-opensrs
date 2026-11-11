@@ -11,7 +11,8 @@ using Microsoft.Extensions.Logging;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Infrastructure;
 
 /// <summary>
-/// Sends commands to OpenSRS on the client of the host's transport and reads the answers. It never repeats a request, because
+/// Sends commands to OpenSRS on the client of the host's transport and reads the answers. It never repeats a request,
+/// because
 /// the transport does not and the plugin decides about a retry through the idempotency of its operations. It knows
 /// nothing of domains: it signs, sends, bounds the answer and parses it.
 /// </summary>
@@ -45,7 +46,8 @@ internal sealed class OpenSrsApiClient : IOpenSrsApi
     }
 
     /// <inheritdoc/>
-    public async Task<OpenSrsReply> SendAsync(OpenSrsConnection connection, OpenSrsCommand command, CancellationToken ct)
+    public async Task<OpenSrsReply> SendAsync(OpenSrsConnection connection, OpenSrsCommand command,
+        CancellationToken ct)
     {
         var body = Encoding.UTF8.GetBytes(OpenSrsXmlWriter.Write(command));
         string text;
@@ -73,7 +75,8 @@ internal sealed class OpenSrsApiClient : IOpenSrsApi
         catch (Exception ex) when (ex is not OpenSrsApiException && !ct.IsCancellationRequested)
         {
             // The exception type only: its text could name the address or echo a header.
-            _logger.LogWarning("OpenSRS {Action} could not be exchanged ({ErrorType}).", OpenSrsWireNames.For(command.Action), ex.GetType().Name);
+            _logger.LogWarning("OpenSRS {Action} could not be exchanged ({ErrorType}).",
+                OpenSrsWireNames.For(command.Action), ex.GetType().Name);
             throw OpenSrsApiException.Transport();
         }
 
@@ -90,7 +93,8 @@ internal sealed class OpenSrsApiClient : IOpenSrsApi
     /// <param name="content">The content of the answer.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The body, decoded as UTF-8 unless a byte order mark says otherwise.</returns>
-    /// <exception cref="OpenSrsApiException">The body is longer than the limit, by its declared length or while it is read.</exception>
+    /// <exception cref="OpenSrsApiException">The body is longer than the limit, by its declared length or while it is
+    /// read.</exception>
     private static async Task<string> ReadBoundedAsync(HttpContent content, CancellationToken ct)
     {
         if (content.Headers.ContentLength > OpenSrsLimits.MaxReplyBytes)

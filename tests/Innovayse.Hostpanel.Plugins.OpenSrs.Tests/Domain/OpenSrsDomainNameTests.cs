@@ -5,7 +5,9 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Domain;
 /// <summary>The rules for a domain name: the one form the plugin sends and gives back as the reference.</summary>
 public sealed class OpenSrsDomainNameTests
 {
-    /// <summary>A name in capitals with a trailing dot and surrounding blanks is written in lower case without them.</summary>
+    /// <summary>
+    /// A name in capitals with a trailing dot and surrounding blanks is written in lower case without them.
+    /// </summary>
     [Fact]
     public void Parse_UpperCaseWithTrailingDot_IsNormalized()
     {

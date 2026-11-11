@@ -4,11 +4,14 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 
-/// <summary>Reads and writes the documents of the protocol for the fake OpenSRS, independently of the code under test.</summary>
+/// <summary>
+/// Reads and writes the documents of the protocol for the fake OpenSRS, independently of the code under test.
+/// </summary>
 internal static class FakeXml
 {
     /// <summary>The document type declaration OpenSRS puts in front of an answer.</summary>
-    public const string Prolog = "<?xml version='1.0' encoding='UTF-8' standalone='no' ?>\n<!DOCTYPE OPS_envelope SYSTEM 'ops.dtd'>\n";
+    public const string Prolog = "<?xml version='1.0' encoding='UTF-8' standalone='no' ?>\n"
+        + "<!DOCTYPE OPS_envelope SYSTEM 'ops.dtd'>\n";
 
     /// <summary>Reads a container element into a value.</summary>
     /// <param name="container">A <c>dt_assoc</c>, <c>dt_array</c> or <c>dt_scalar</c> element.</param>
@@ -37,7 +40,10 @@ internal static class FakeXml
     /// <returns>The document.</returns>
     public static string Envelope(OpenSrsAssoc message)
     {
-        return Prolog + "<OPS_envelope><header><version>0.9</version></header><body><data_block>" + Write(message) + "</data_block></body></OPS_envelope>";
+        return Prolog
+            + "<OPS_envelope><header><version>0.9</version></header><body><data_block>"
+            + Write(message)
+            + "</data_block></body></OPS_envelope>";
     }
 
     /// <summary>Writes a value as a container element.</summary>
@@ -48,9 +54,11 @@ internal static class FakeXml
         switch (value)
         {
             case OpenSrsAssoc assoc:
-                return "<dt_assoc>" + string.Concat(assoc.Items.Select(pair => Item(pair.Key, pair.Value))) + "</dt_assoc>";
+                return "<dt_assoc>" + string.Concat(assoc.Items.Select(pair => Item(pair.Key,
+                    pair.Value))) + "</dt_assoc>";
             case OpenSrsList list:
-                return "<dt_array>" + string.Concat(list.Items.Select((item, index) => Item(index.ToString(System.Globalization.CultureInfo.InvariantCulture), item))) + "</dt_array>";
+                return "<dt_array>" + string.Concat(list.Items.Select((item, index)
+                    => Item(index.ToString(System.Globalization.CultureInfo.InvariantCulture), item))) + "</dt_array>";
             case OpenSrsScalar scalar:
                 return SecurityElement.Escape(scalar.Text) ?? string.Empty;
             default:

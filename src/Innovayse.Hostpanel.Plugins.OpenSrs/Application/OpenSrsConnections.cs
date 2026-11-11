@@ -11,7 +11,8 @@ internal static class OpenSrsConnections
     /// asks for the sandbox. A sandbox account never reaches the live host, even when the saved address names it.
     /// </summary>
     /// <param name="account">The account of the call.</param>
-    /// <returns>The connection, or <see langword="null"/> when the account has no user name or key or an address that is not an absolute https address.</returns>
+    /// <returns>The connection, or <see langword="null"/> when the account has no user name or key or an address that
+    /// is not an absolute https address.</returns>
     public static OpenSrsConnection? From(RegistrarConnection account)
     {
         var username = account.AccountName?.Trim();
@@ -35,7 +36,8 @@ internal static class OpenSrsConnections
             return account.TestMode ? OpenSrsHosts.Test : OpenSrsHosts.Live;
         }
 
-        if (!Uri.TryCreate(account.ApiUrl.Trim(), UriKind.Absolute, out var custom) || custom.Scheme != Uri.UriSchemeHttps)
+        if (!Uri.TryCreate(account.ApiUrl.Trim(), UriKind.Absolute, out var custom)
+            || custom.Scheme != Uri.UriSchemeHttps)
         {
             return null;
         }

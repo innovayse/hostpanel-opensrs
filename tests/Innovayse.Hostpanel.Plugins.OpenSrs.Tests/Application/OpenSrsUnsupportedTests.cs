@@ -8,7 +8,10 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Application;
 /// <summary>What the plugin does not do, and says so instead of faking it.</summary>
 public sealed class OpenSrsUnsupportedTests
 {
-    /// <summary>The plugin implements the operations contract and none of the optional interfaces, because OpenSRS has no command behind them.</summary>
+    /// <summary>
+    /// The plugin implements the operations contract and none of the optional interfaces, because OpenSRS has no
+    /// command behind them.
+    /// </summary>
     [Fact]
     public void Plugin_ImplementsOnlyTheOperationsContract()
     {
@@ -29,11 +32,16 @@ public sealed class OpenSrsUnsupportedTests
 
         var outcomes = new[]
         {
-            (await harness.Plugin.GetDnsRecordsAsync(new RegistrarDomainContext(connection, domain), CancellationToken.None)).Outcome,
-            (await harness.Plugin.AddDnsRecordAsync(new RegistrarDnsRecordContext(connection, domain, record), CancellationToken.None)).Outcome,
-            (await harness.Plugin.UpdateDnsRecordAsync(new RegistrarDnsRecordUpdateContext(connection, domain, record, record with { Value = "192.0.2.2" }), CancellationToken.None)).Outcome,
-            (await harness.Plugin.DeleteDnsRecordAsync(new RegistrarDnsRecordRemovalContext(connection, domain, record), CancellationToken.None)).Outcome,
-            (await harness.Plugin.GetTldPricingAsync(new RegistrarPricingContext(connection), CancellationToken.None)).Outcome,
+            (await harness.Plugin.GetDnsRecordsAsync(new RegistrarDomainContext(connection, domain),
+                CancellationToken.None)).Outcome,
+            (await harness.Plugin.AddDnsRecordAsync(new RegistrarDnsRecordContext(connection, domain, record),
+                CancellationToken.None)).Outcome,
+            (await harness.Plugin.UpdateDnsRecordAsync(new RegistrarDnsRecordUpdateContext(connection, domain, record,
+                record with { Value = "192.0.2.2" }), CancellationToken.None)).Outcome,
+            (await harness.Plugin.DeleteDnsRecordAsync(new RegistrarDnsRecordRemovalContext(connection, domain, record),
+                CancellationToken.None)).Outcome,
+            (await harness.Plugin.GetTldPricingAsync(new RegistrarPricingContext(connection),
+                CancellationToken.None)).Outcome,
         };
 
         Assert.All(outcomes, outcome => Assert.Equal(PanelOperationOutcome.NotSupported, outcome));

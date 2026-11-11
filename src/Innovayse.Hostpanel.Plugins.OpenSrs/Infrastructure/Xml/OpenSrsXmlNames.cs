@@ -3,7 +3,9 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Infrastructure.Xml;
 /// <summary>The names of the elements of the OpenSRS protocol document.</summary>
 internal static class OpenSrsXmlNames
 {
-    /// <summary>The declaration that starts every command: version, encoding and the document that stands alone.</summary>
+    /// <summary>
+    /// The declaration that starts every command: version, encoding and the document that stands alone.
+    /// </summary>
     public const string Declaration = "<?xml version='1.0' encoding='UTF-8' standalone='no' ?>";
 
     /// <summary>The root element, and the name the document type declaration gives it.</summary>

@@ -1,6 +1,8 @@
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
-/// <summary>Why a call to OpenSRS ended without an answer the plugin can act on. The values start at 1 and 0 is not valid.</summary>
+/// <summary>
+/// Why a call to OpenSRS ended without an answer the plugin can act on. The values start at 1 and 0 is not valid.
+/// </summary>
 internal enum OpenSrsApiFailure
 {
     /// <summary>The request could not be sent or the answer could not be read: refused, timed out or cut off.</summary>

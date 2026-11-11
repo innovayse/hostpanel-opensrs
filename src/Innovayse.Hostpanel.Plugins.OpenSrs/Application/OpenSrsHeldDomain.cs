@@ -2,7 +2,9 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 
-/// <summary>A domain the reseller holds, with the connection that reached it and what OpenSRS reports about it.</summary>
+/// <summary>
+/// A domain the reseller holds, with the connection that reached it and what OpenSRS reports about it.
+/// </summary>
 internal sealed class OpenSrsHeldDomain
 {
     /// <summary>Initializes a new instance of the <see cref="OpenSrsHeldDomain"/> class.</summary>

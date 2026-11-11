@@ -4,6 +4,7 @@ using Hostpanel.Sdk.Plugins.Enums;
 using Hostpanel.Sdk.Plugins.Manifest;
 using Hostpanel.Sdk.Plugins.Registrar;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Application;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests;
 
@@ -13,7 +14,9 @@ public sealed class PluginManifestTests
     /// <summary>The settings the admin enters, which the host turns into the account of each call.</summary>
     private static readonly string[] ExpectedSettings = ["username", "api_key", "api_url", "test_mode"];
 
-    /// <summary>Reads the manifest the way the SDK types describe it: camelCase names, enum names in any case.</summary>
+    /// <summary>
+    /// Reads the manifest the way the SDK types describe it: camelCase names, enum names in any case.
+    /// </summary>
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
@@ -23,8 +26,8 @@ public sealed class PluginManifestTests
     /// <returns>The manifest.</returns>
     private static PluginManifest Load()
     {
-        var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "plugin.json"));
-        return JsonSerializer.Deserialize<PluginManifest>(text, Options) ?? throw new InvalidOperationException("The manifest is empty.");
+        return JsonSerializer.Deserialize<PluginManifest>(RepositoryFiles.ManifestText(), Options)
+            ?? throw new InvalidOperationException("The manifest is empty.");
     }
 
     /// <summary>The manifest declares version 2, a registrar plugin, and the id the plugin class carries.</summary>
@@ -41,7 +44,9 @@ public sealed class PluginManifestTests
         Assert.True(manifest.ShowInIntegrations);
     }
 
-    /// <summary>The capabilities are exactly the interfaces the class implements: the operations, and none of the optional ones.</summary>
+    /// <summary>
+    /// The capabilities are exactly the interfaces the class implements: the operations, and none of the optional ones.
+    /// </summary>
     [Fact]
     public void Manifest_CapabilitiesAgreeWithTheInterfacesTheClassImplements()
     {
@@ -67,14 +72,16 @@ public sealed class PluginManifestTests
             implemented.Add(PluginCapabilities.RegistrarWhois);
         }
 
-        Assert.Equal(implemented.OrderBy(name => name, StringComparer.Ordinal), Load().Capabilities.OrderBy(name => name, StringComparer.Ordinal));
+        Assert.Equal(implemented.OrderBy(name => name, StringComparer.Ordinal), Load().Capabilities.OrderBy(name
+            => name, StringComparer.Ordinal));
     }
 
     /// <summary>The plugin compiles against the SDK major the host requires.</summary>
     [Fact]
     public void Plugin_IsBuiltAgainstSdkThree()
     {
-        var sdk = typeof(OpenSrsRegistrarPlugin).Assembly.GetReferencedAssemblies().Single(name => name.Name == "Hostpanel.Sdk");
+        var sdk = typeof(OpenSrsRegistrarPlugin).Assembly.GetReferencedAssemblies().Single(name
+            => name.Name == "Hostpanel.Sdk");
 
         Assert.Equal(3, sdk.Version?.Major);
     }
@@ -93,18 +100,24 @@ public sealed class PluginManifestTests
     [Fact]
     public void Manifest_VersionMatchesTheAssembly()
     {
-        var assemblyVersion = typeof(OpenSrsRegistrarPlugin).Assembly.GetName().Version ?? throw new InvalidOperationException("The assembly has no version.");
+        var assemblyVersion = typeof(OpenSrsRegistrarPlugin).Assembly.GetName().Version
+            ?? throw new InvalidOperationException("The assembly has no version.");
 
-        Assert.Equal(Version.Parse(Load().Version), new Version(assemblyVersion.Major, assemblyVersion.Minor, assemblyVersion.Build));
+        Assert.Equal(Version.Parse(Load().Version), new Version(assemblyVersion.Major, assemblyVersion.Minor,
+            assemblyVersion.Build));
     }
 
-    /// <summary>The settings are typed: the key is a secret, the address is a URL, the test mode is a boolean, and the two credentials are required.</summary>
+    /// <summary>
+    /// The settings are typed: the key is a secret, the address is a URL, the test mode is a boolean, and the two
+    /// credentials are required.
+    /// </summary>
     [Fact]
     public void Manifest_DeclaresTypedSettings()
     {
         var settings = Load().GetSettings().ToDictionary(setting => setting.Key);
 
-        Assert.Equal(ExpectedSettings.OrderBy(key => key, StringComparer.Ordinal), settings.Keys.OrderBy(key => key, StringComparer.Ordinal));
+        Assert.Equal(ExpectedSettings.OrderBy(key => key, StringComparer.Ordinal), settings.Keys.OrderBy(key => key,
+            StringComparer.Ordinal));
         Assert.Equal(PluginSettingType.Text, settings["username"].Type);
         Assert.True(settings["username"].Required);
         Assert.Equal(PluginSettingType.Secret, settings["api_key"].Type);
@@ -127,7 +140,8 @@ public sealed class PluginManifestTests
             Assert.Equal(
                 locales["en"].Keys.OrderBy(key => key, StringComparer.Ordinal),
                 texts.Keys.OrderBy(key => key, StringComparer.Ordinal));
-            Assert.All(texts.Values, text => Assert.False(string.IsNullOrWhiteSpace(text), $"A text of locale {name} is empty."));
+            Assert.All(texts.Values, text => Assert.False(string.IsNullOrWhiteSpace(text),
+                $"A text of locale {name} is empty."));
         }
     }
 
@@ -164,15 +178,15 @@ public sealed class PluginManifestTests
     [Fact]
     public void Manifest_IconIsAPlainSvgInsideThePackage()
     {
-        using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "plugin.json")));
+        using var manifest = RepositoryFiles.ManifestJson();
         var icon = manifest.RootElement.GetProperty("icon").GetString();
 
         Assert.Equal("assets/icon.svg", icon);
         Assert.NotNull(icon);
         Assert.Matches("^#[0-9a-fA-F]{6}$", manifest.RootElement.GetProperty("color").GetString());
 
-        var path = Path.Combine(AppContext.BaseDirectory, icon);
-        Assert.True(File.Exists(path), "The icon named by plugin.json must ship beside the manifest.");
+        var path = RepositoryFiles.ProjectFile(icon.Split('/'));
+        Assert.True(File.Exists(path), "The icon named by plugin.json must exist beside the manifest.");
 
         // XDocument.Load refuses nothing by itself, so the document type is checked too: an icon has none.
         var document = System.Xml.Linq.XDocument.Load(path);
@@ -181,21 +195,24 @@ public sealed class PluginManifestTests
         Assert.Equal("svg", root.Name.LocalName);
         Assert.Equal("http://www.w3.org/2000/svg", root.Name.NamespaceName);
 
-        var forbidden = new[] { "script", "foreignObject", "iframe", "object", "embed", "image", "a", "animate", "set" };
+        var forbidden = new[] { "script", "foreignObject", "iframe", "object", "embed", "image", "a", "animate",
+            "set" };
         foreach (var element in root.DescendantsAndSelf())
         {
             Assert.DoesNotContain(element.Name.LocalName, forbidden);
 
             foreach (var attribute in element.Attributes())
             {
-                Assert.False(attribute.Name.LocalName.StartsWith("on", StringComparison.OrdinalIgnoreCase), $"Event handler {attribute.Name.LocalName} is not allowed.");
+                Assert.False(attribute.Name.LocalName.StartsWith("on", StringComparison.OrdinalIgnoreCase),
+                    $"Event handler {attribute.Name.LocalName} is not allowed.");
 
                 if (attribute.Name.LocalName.Equals("href", StringComparison.OrdinalIgnoreCase))
                 {
                     Assert.StartsWith("#", attribute.Value);
                 }
 
-                if (attribute.Name.LocalName != "xmlns" && attribute.Name.NamespaceName != "http://www.w3.org/2000/xmlns/")
+                if (attribute.Name.LocalName != "xmlns"
+                    && attribute.Name.NamespaceName != "http://www.w3.org/2000/xmlns/")
                 {
                     Assert.DoesNotContain("javascript:", attribute.Value, StringComparison.OrdinalIgnoreCase);
                     Assert.DoesNotContain("http:", attribute.Value, StringComparison.OrdinalIgnoreCase);

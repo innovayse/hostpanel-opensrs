@@ -3,10 +3,14 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 
-/// <summary>Converts a contact between the form of the host and the form of OpenSRS. It is the one place that knows both.</summary>
+/// <summary>
+/// Converts a contact between the form of the host and the form of OpenSRS. It is the one place that knows both.
+/// </summary>
 internal static class OpenSrsContactMapper
 {
-    /// <summary>Converts a contact to the form OpenSRS takes. The values are passed on as they are: OpenSRS judges the formats.</summary>
+    /// <summary>
+    /// Converts a contact to the form OpenSRS takes. The values are passed on as they are: OpenSRS judges the formats.
+    /// </summary>
     /// <param name="contact">The contact of the host.</param>
     /// <returns>The contact in the form of OpenSRS.</returns>
     public static OpenSrsAssoc ToOpenSrs(RegistrarContact contact)
@@ -60,7 +64,9 @@ internal static class OpenSrsContactMapper
             country);
     }
 
-    /// <summary>Puts a contact in a form two contacts can be compared in: no surrounding blanks, no empty optional field.</summary>
+    /// <summary>
+    /// Puts a contact in a form two contacts can be compared in: no surrounding blanks, no empty optional field.
+    /// </summary>
     /// <param name="contact">The contact.</param>
     /// <returns>The normalized contact.</returns>
     public static RegistrarContact Normalize(RegistrarContact contact)

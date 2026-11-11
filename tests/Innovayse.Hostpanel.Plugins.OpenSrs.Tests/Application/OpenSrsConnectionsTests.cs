@@ -11,8 +11,10 @@ public sealed class OpenSrsConnectionsTests
     [Fact]
     public void From_NoAddress_ChoosesLiveOrTest()
     {
-        Assert.Equal(OpenSrsHosts.Live, OpenSrsConnections.From(new RegistrarConnection("user", "key", null, null, false))?.Endpoint);
-        Assert.Equal(OpenSrsHosts.Test, OpenSrsConnections.From(new RegistrarConnection("user", "key", null, null, true))?.Endpoint);
+        Assert.Equal(OpenSrsHosts.Live, OpenSrsConnections.From(new RegistrarConnection("user", "key", null, null,
+            false))?.Endpoint);
+        Assert.Equal(OpenSrsHosts.Test, OpenSrsConnections.From(new RegistrarConnection("user", "key", null, null,
+            true))?.Endpoint);
     }
 
     /// <summary>A missing user name or key is not configured.</summary>
@@ -34,16 +36,21 @@ public sealed class OpenSrsConnectionsTests
     {
         Assert.Equal(
             new Uri("https://proxy.example.test/"),
-            OpenSrsConnections.From(new RegistrarConnection("user", "key", "https://proxy.example.test/", null, false))?.Endpoint);
-        Assert.Null(OpenSrsConnections.From(new RegistrarConnection("user", "key", "http://proxy.example.test/", null, false)));
+            OpenSrsConnections.From(new RegistrarConnection("user", "key", "https://proxy.example.test/", null,
+                false))?.Endpoint);
+        Assert.Null(OpenSrsConnections.From(new RegistrarConnection("user", "key", "http://proxy.example.test/", null,
+            false)));
         Assert.Null(OpenSrsConnections.From(new RegistrarConnection("user", "key", "not an address", null, false)));
     }
 
-    /// <summary>An account that asks for the sandbox never reaches the live host, even when its saved address names it.</summary>
+    /// <summary>
+    /// An account that asks for the sandbox never reaches the live host, even when its saved address names it.
+    /// </summary>
     [Fact]
     public void From_TestModeWithTheLiveAddress_IsNull()
     {
-        Assert.Null(OpenSrsConnections.From(new RegistrarConnection("user", "key", OpenSrsHosts.Live.ToString(), null, true)));
+        Assert.Null(OpenSrsConnections.From(new RegistrarConnection("user", "key", OpenSrsHosts.Live.ToString(), null,
+            true)));
     }
 
     /// <summary>Blanks around the user name and the key, as pasted into a form, are dropped.</summary>

@@ -38,7 +38,10 @@ public sealed class OpenSrsRefusalsTests
         Assert.Equal(expected, OpenSrsRefusals.For((OpenSrsRefusalScope)scope, Refusal(code)));
     }
 
-    /// <summary>A code that means something else in another kind of command, a transient code and an unlisted code give no reason.</summary>
+    /// <summary>
+    /// A code that means something else in another kind of command, a transient code and an unlisted code give no
+    /// reason.
+    /// </summary>
     /// <param name="scope">The kind of command, as the number of the scope.</param>
     /// <param name="code">The response code.</param>
     [Theory]

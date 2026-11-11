@@ -2,7 +2,9 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 
-/// <summary>The one table that maps the closed sets of the plugin to the words OpenSRS uses for them on the wire.</summary>
+/// <summary>
+/// The one table that maps the closed sets of the plugin to the words OpenSRS uses for them on the wire.
+/// </summary>
 internal static class OpenSrsWireNames
 {
     /// <summary>Names a command.</summary>

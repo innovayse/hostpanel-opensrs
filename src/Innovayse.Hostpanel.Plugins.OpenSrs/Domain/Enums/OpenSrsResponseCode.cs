@@ -39,7 +39,9 @@ internal enum OpenSrsResponseCode
     /// <summary>The contact format or type is not supported for the domain.</summary>
     ContactFormatInvalid = 470,
 
-    /// <summary>The domain, or another object the command named, is not held by the reseller or does not exist.</summary>
+    /// <summary>
+    /// The domain, or another object the command named, is not held by the reseller or does not exist.
+    /// </summary>
     ObjectMissing = 480,
 
     /// <summary>The domain is already registered.</summary>
@@ -48,7 +50,9 @@ internal enum OpenSrsResponseCode
     /// <summary>The domain cannot be transferred.</summary>
     DomainNotTransferable = 487,
 
-    /// <summary>The domain cannot be transferred now, for example because it is too young, locked or in dispute.</summary>
+    /// <summary>
+    /// The domain cannot be transferred now, for example because it is too young, locked or in dispute.
+    /// </summary>
     TransferBlocked = 552,
 
     /// <summary>The domain was already renewed for the expiry year the command named.</summary>

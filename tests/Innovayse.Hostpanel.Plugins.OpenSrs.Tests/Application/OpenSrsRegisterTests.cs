@@ -15,10 +15,14 @@ public sealed class OpenSrsRegisterTests
     /// <returns>The context.</returns>
     private static RegistrarRegisterContext Context(string name = "new.example", int years = 1)
     {
-        return new RegistrarRegisterContext(OpenSrsHarness.Connection(), name, years, true, false, ["NS1.Example.Test", "ns2.example.test"], OpenSrsHarness.SampleContact);
+        return new RegistrarRegisterContext(OpenSrsHarness.Connection(), name, years, true, false, ["NS1.Example.Test",
+            "ns2.example.test"], OpenSrsHarness.SampleContact);
     }
 
-    /// <summary>A registration is sent with the period, the flags, the nameservers and a generated profile, and the new domain is reported with its expiry.</summary>
+    /// <summary>
+    /// A registration is sent with the period, the flags, the nameservers and a generated profile, and the new domain
+    /// is reported with its expiry.
+    /// </summary>
     [Fact]
     public async Task Register_FreeName_RegistersAndReportsTheExpiry()
     {
@@ -47,7 +51,8 @@ public sealed class OpenSrsRegisterTests
         await harness.Plugin.RegisterAsync(Context("one.example"), CancellationToken.None);
         await harness.Plugin.RegisterAsync(Context("two.example"), CancellationToken.None);
 
-        var passwords = harness.Server.Requests.Where(request => request.Action == "SW_REGISTER").Select(request => request.Attributes.Text("reg_password")).ToList();
+        var passwords = harness.Server.Requests.Where(request => request.Action == "SW_REGISTER").Select(request
+            => request.Attributes.Text("reg_password")).ToList();
         Assert.Equal(2, passwords.Distinct().Count());
     }
 
@@ -78,7 +83,9 @@ public sealed class OpenSrsRegisterTests
         Assert.Equal(RegistrarRefusalReason.TldNotSupported, result.Reason);
     }
 
-    /// <summary>A period outside what OpenSRS sells, and a text that is no name, are refused without a call that spends money.</summary>
+    /// <summary>
+    /// A period outside what OpenSRS sells, and a text that is no name, are refused without a call that spends money.
+    /// </summary>
     [Fact]
     public async Task Register_InvalidInput_IsRefusedWithoutAnOrder()
     {
@@ -109,7 +116,9 @@ public sealed class OpenSrsRegisterTests
         Assert.Null(harness.Server.Find("new.example"));
     }
 
-    /// <summary>A refusal with a code the plugin does not classify throws, so the host does not treat it as final.</summary>
+    /// <summary>
+    /// A refusal with a code the plugin does not classify throws, so the host does not treat it as final.
+    /// </summary>
     /// <param name="code">The response code.</param>
     [Theory]
     [InlineData(999)]
@@ -122,24 +131,31 @@ public sealed class OpenSrsRegisterTests
         harness.Server.RegisterMode = FakeRegisterMode.Rejected;
         harness.Server.RejectCode = code;
 
-        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(() => harness.Plugin.RegisterAsync(Context(), CancellationToken.None));
+        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(() => harness.Plugin.RegisterAsync(Context(),
+            CancellationToken.None));
 
         Assert.Equal(OpenSrsApiFailure.Undecided, failure.Failure);
     }
 
-    /// <summary>An order that OpenSRS put in its pending queue instead of carrying out is never reported as done.</summary>
+    /// <summary>
+    /// An order that OpenSRS put in its pending queue instead of carrying out is never reported as done.
+    /// </summary>
     [Fact]
     public async Task Register_ForcedIntoThePendingQueue_Throws()
     {
         var harness = new OpenSrsHarness(new FakeOpenSrsServer());
         harness.Server.RegisterMode = FakeRegisterMode.ForcedPending;
 
-        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(() => harness.Plugin.RegisterAsync(Context(), CancellationToken.None));
+        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(() => harness.Plugin.RegisterAsync(Context(),
+            CancellationToken.None));
 
         Assert.Equal(OpenSrsApiFailure.Queued, failure.Failure);
     }
 
-    /// <summary>An order accepted for an asynchronous registry asks to be polled, and a repeat finds that order instead of ordering again.</summary>
+    /// <summary>
+    /// An order accepted for an asynchronous registry asks to be polled, and a repeat finds that order instead of
+    /// ordering again.
+    /// </summary>
     [Fact]
     public async Task Register_AsynchronousRegistry_AsksToBePolledAndARepeatFindsIt()
     {
@@ -148,7 +164,8 @@ public sealed class OpenSrsRegisterTests
 
         var first = await harness.Plugin.RegisterAsync(Context(), CancellationToken.None);
         var repeat = await harness.Plugin.RegisterAsync(Context(), CancellationToken.None);
-        var pending = await harness.Plugin.CheckDomainActiveAsync(OpenSrsHarness.DomainContext("new.example"), CancellationToken.None);
+        var pending = await harness.Plugin.CheckDomainActiveAsync(OpenSrsHarness.DomainContext("new.example"),
+            CancellationToken.None);
 
         Assert.Equal(PanelOperationOutcome.Succeeded, first.Outcome);
         Assert.True(first.Value?.RequiresPolling);
@@ -163,12 +180,16 @@ public sealed class OpenSrsRegisterTests
     public async Task Register_SuccessThatIsNotListed_Throws()
     {
         var harness = new OpenSrsHarness(new FakeOpenSrsServer());
-        harness.Server.Override = request => request.Action == "SW_REGISTER" ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, null)) : null;
+        harness.Server.Override = request => request.Action == "SW_REGISTER"
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, null)) : null;
 
-        await Assert.ThrowsAsync<OpenSrsApiException>(() => harness.Plugin.RegisterAsync(Context(), CancellationToken.None));
+        await Assert.ThrowsAsync<OpenSrsApiException>(() => harness.Plugin.RegisterAsync(Context(),
+            CancellationToken.None));
     }
 
-    /// <summary>A name that is taken by a registration waiting at a registry that is not ours is refused as unavailable.</summary>
+    /// <summary>
+    /// A name that is taken by a registration waiting at a registry that is not ours is refused as unavailable.
+    /// </summary>
     [Fact]
     public async Task Register_SomeoneElsesWaitingRegistration_IsRefused()
     {

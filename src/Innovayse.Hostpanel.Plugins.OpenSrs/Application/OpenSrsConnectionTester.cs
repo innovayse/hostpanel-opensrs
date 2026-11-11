@@ -8,7 +8,9 @@ using Microsoft.Extensions.Logging;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 
-/// <summary>Tests the connection with a command that changes nothing: the read of the balance of the reseller account.</summary>
+/// <summary>
+/// Tests the connection with a command that changes nothing: the read of the balance of the reseller account.
+/// </summary>
 internal sealed class OpenSrsConnectionTester
 {
     /// <summary>The port to OpenSRS.</summary>
@@ -26,10 +28,13 @@ internal sealed class OpenSrsConnectionTester
         _logger = logger;
     }
 
-    /// <summary>Tests the connection. It does not throw for a registrar that cannot be reached: that is its answer.</summary>
+    /// <summary>
+    /// Tests the connection. It does not throw for a registrar that cannot be reached: that is its answer.
+    /// </summary>
     /// <param name="context">The account to test.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>The outcome; the version and the count are not known to OpenSRS' balance answer and stay empty.</returns>
+    /// <returns>The outcome; the version and the count are not known to OpenSRS' balance answer and stay
+    /// empty.</returns>
     public async Task<PanelConnectionTestResult> TestAsync(RegistrarTestConnectionContext context, CancellationToken ct)
     {
         if (OpenSrsConnections.From(context.Connection) is not { } connection)
@@ -45,7 +50,8 @@ internal sealed class OpenSrsConnectionTester
                 return PanelConnectionTestResult.Connected(null, null);
             }
 
-            _logger.LogWarning("The OpenSRS connection test was answered with response code {ResponseCode}.", reply.ResponseCode);
+            _logger.LogWarning("The OpenSRS connection test was answered with response code {ResponseCode}.",
+                reply.ResponseCode);
             return PanelConnectionTestResult.Failed(PanelConnectionOutcome.Unreachable);
         }
         catch (OpenSrsApiException ex) when (ex.Failure == OpenSrsApiFailure.Authentication)

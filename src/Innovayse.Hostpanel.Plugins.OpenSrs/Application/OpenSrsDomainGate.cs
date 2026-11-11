@@ -75,7 +75,8 @@ internal sealed class OpenSrsDomainGate
     /// <param name="domain">The domain of the call.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The domain, or why there is none.</returns>
-    private async Task<OpenSrsResolution> ResolveAsync(RegistrarConnection connection, RegistrarDomain domain, CancellationToken ct)
+    private async Task<OpenSrsResolution> ResolveAsync(RegistrarConnection connection, RegistrarDomain domain,
+        CancellationToken ct)
     {
         if (OpenSrsConnections.From(connection) is not { } resolved)
         {
@@ -88,6 +89,7 @@ internal sealed class OpenSrsDomainGate
         }
 
         var info = await _directory.FindAsync(resolved, name, ct);
-        return info is null ? OpenSrsResolution.Missing() : OpenSrsResolution.Found(new OpenSrsHeldDomain(resolved, name, info));
+        return info is null ? OpenSrsResolution.Missing() : OpenSrsResolution.Found(new OpenSrsHeldDomain(resolved,
+            name, info));
     }
 }

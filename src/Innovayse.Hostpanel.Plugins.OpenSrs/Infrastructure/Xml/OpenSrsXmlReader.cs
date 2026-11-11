@@ -14,7 +14,9 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Infrastructure.Xml;
 /// </summary>
 internal static partial class OpenSrsXmlReader
 {
-    /// <summary>The group of the pattern that keeps the XML declaration while the document type declaration goes.</summary>
+    /// <summary>
+    /// The group of the pattern that keeps the XML declaration while the document type declaration goes.
+    /// </summary>
     private const string DeclarationReplacement = "${declaration}";
 
     /// <summary>Reads an answer.</summary>
@@ -27,13 +29,15 @@ internal static partial class OpenSrsXmlReader
         var block = document.Root is { } root && root.Name.LocalName == OpenSrsXmlNames.Envelope
             ? root.Element(OpenSrsXmlNames.Body)?.Element(OpenSrsXmlNames.DataBlock)
             : null;
-        if (block is null || block.Elements().SingleOrDefault() is not { } top || ReadContainer(top, 0) is not OpenSrsAssoc message)
+        if (block is null || block.Elements().SingleOrDefault() is not { } top || ReadContainer(top,
+            0) is not OpenSrsAssoc message)
         {
             throw OpenSrsApiException.Malformed();
         }
 
         var success = OpenSrsFlags.Read(message.Text(OpenSrsKeys.IsSuccess));
-        if (success is null || !int.TryParse(message.Text(OpenSrsKeys.ResponseCode), NumberStyles.None, CultureInfo.InvariantCulture, out var code))
+        if (success is null || !int.TryParse(message.Text(OpenSrsKeys.ResponseCode), NumberStyles.None,
+            CultureInfo.InvariantCulture, out var code))
         {
             throw OpenSrsApiException.Malformed();
         }
@@ -53,13 +57,17 @@ internal static partial class OpenSrsXmlReader
     /// nothing else. A declaration with an internal subset does not match and is refused by the parser.
     /// </summary>
     /// <returns>The pattern, which keeps the XML declaration in the group <c>declaration</c>.</returns>
-    [GeneratedRegex(@"\A(?<declaration>\s*<\?xml[^>]*\?>)?\s*<!DOCTYPE OPS_envelope(?:\s+SYSTEM\s+(?:'ops\.dtd'|""ops\.dtd""))?\s*>", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(
+        @"\A(?<declaration>\s*<\?xml[^>]*\?>)?\s*<!DOCTYPE OPS_envelope"
+        + @"(?:\s+SYSTEM\s+(?:'ops\.dtd'|""ops\.dtd""))?\s*>",
+        RegexOptions.CultureInvariant)]
     private static partial Regex OpenSrsDoctype();
 
     /// <summary>Parses the text, with document type declarations prohibited.</summary>
     /// <param name="text">The document.</param>
     /// <returns>The document.</returns>
-    /// <exception cref="OpenSrsApiException">The text is not well formed, holds a document type declaration or is too large.</exception>
+    /// <exception cref="OpenSrsApiException">The text is not well formed, holds a document type declaration or is too
+    /// large.</exception>
     private static XDocument Load(string text)
     {
         var settings = new XmlReaderSettings
@@ -87,7 +95,8 @@ internal static partial class OpenSrsXmlReader
     /// <param name="element">The element.</param>
     /// <param name="depth">How deep the element is nested.</param>
     /// <returns>The value.</returns>
-    /// <exception cref="OpenSrsApiException">The element is none of the three, is nested too deep or repeats an item name.</exception>
+    /// <exception cref="OpenSrsApiException">The element is none of the three, is nested too deep or repeats an item
+    /// name.</exception>
     private static OpenSrsValue ReadContainer(XElement element, int depth)
     {
         if (depth > OpenSrsLimits.MaxValueDepth)
@@ -134,7 +143,8 @@ internal static partial class OpenSrsXmlReader
     /// <param name="item">The item element.</param>
     /// <param name="depth">How deep the item is nested.</param>
     /// <returns>The value.</returns>
-    /// <exception cref="OpenSrsApiException">The item holds text next to a container, or more than one container.</exception>
+    /// <exception cref="OpenSrsApiException">The item holds text next to a container, or more than one
+    /// container.</exception>
     private static OpenSrsValue ReadItem(XElement item, int depth)
     {
         var children = item.Elements().ToList();
