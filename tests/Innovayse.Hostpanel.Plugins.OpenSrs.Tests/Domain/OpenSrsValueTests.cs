@@ -43,7 +43,7 @@ public sealed class OpenSrsValueTests
 
     /// <summary>No value prints its content: a scalar can be a password, a code or a contact detail.</summary>
     [Fact]
-    public void ToString_NeverPrintsTheContent()
+    public void ToString_AnyValue_NeverPrintsTheContent()
     {
         const string secret = "SYNTHETIC-SECRET";
         var tree = OpenSrsAssoc.Empty

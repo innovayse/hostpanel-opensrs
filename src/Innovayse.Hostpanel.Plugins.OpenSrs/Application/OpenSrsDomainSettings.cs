@@ -10,9 +10,9 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 
 /// <summary>
-/// The operations that change or read a setting of a domain the reseller holds: nameservers, automatic renewal,
-/// WHOIS privacy, the lock, the preparation of an outgoing transfer and the authorization code. Each reads the
-/// state first and writes only when it differs, so a repeat is <see cref="PanelOperationOutcome.AlreadyApplied"/>.
+/// The operations that change or read a setting of a domain the reseller holds: nameservers, automatic renewal, WHOIS
+/// privacy, the lock, the preparation of an outgoing transfer and the authorization code. Each reads the state first
+/// and writes only when it differs, so a repeat is <see cref="PanelOperationOutcome.AlreadyApplied"/>.
 /// </summary>
 internal sealed class OpenSrsDomainSettings
 {
@@ -39,12 +39,12 @@ internal sealed class OpenSrsDomainSettings
         RegistrarNameserversContext context,
         CancellationToken ct)
     {
-        var wanted = context.Nameservers.Select(nameserver => nameserver.Trim().ToLowerInvariant()).ToList();
         return _gate.ChangeAsync(
             context.Connection,
             context.Domain,
             async held =>
             {
+                var wanted = OpenSrsNameservers.Normalize(context.Nameservers);
                 if (wanted.Count == 0 || wanted.Any(string.IsNullOrEmpty))
                 {
                     return OperationResult<RegistrarRefusalReason>.Refused(RegistrarRefusalReason.NameserverInvalid);
@@ -155,8 +155,8 @@ internal sealed class OpenSrsDomainSettings
     /// <param name="context">The account, the domain and the wanted state.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>
-    /// Done, already in that state, not supported for a top level domain
-    /// without a lock, or a refusal when the lock cannot be changed now.
+    /// Done, already in that state, not supported for a top level domain without a lock, or a refusal when the lock
+    /// cannot be changed now.
     /// </returns>
     public Task<OperationResult<RegistrarRefusalReason>> SetRegistrarLockAsync(
         RegistrarFlagContext context,
@@ -181,8 +181,8 @@ internal sealed class OpenSrsDomainSettings
     /// <param name="context">The account and the domain.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>
-    /// Done, already prepared (also for a top level domain without
-    /// a lock), or a refusal when the lock cannot be changed now.
+    /// Done, already prepared (also for a top level domain without a lock), or a refusal when the lock cannot be
+    /// changed now.
     /// </returns>
     public Task<OperationResult<RegistrarRefusalReason>> InitiateOutgoingTransferAsync(
         RegistrarDomainContext context,
@@ -194,8 +194,8 @@ internal sealed class OpenSrsDomainSettings
             async held => await ApplyLockAsync(held, false, ct) switch
             {
                 OpenSrsLockChange.Changed => OperationResult<RegistrarRefusalReason>.Done(),
-                OpenSrsLockChange.Unchanged or OpenSrsLockChange.Unsupported =>
-                    OperationResult<RegistrarRefusalReason>.AlreadyDone(),
+                OpenSrsLockChange.Unchanged or OpenSrsLockChange.Unsupported
+                    => OperationResult<RegistrarRefusalReason>.AlreadyDone(),
                 _ => OperationResult<RegistrarRefusalReason>.Refused(RegistrarRefusalReason.TransferNotAllowed),
             },
             ct);

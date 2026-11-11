@@ -64,7 +64,8 @@ public sealed class OpenSrsTransferTests
         var harness = new OpenSrsHarness(new FakeOpenSrsServer());
         var attributes = OpenSrsAssoc.Empty.With("noservice", "1").With("transferrable", "0").With("status", "undef");
         harness.Server.Override = request => request.Action == "CHECK_TRANSFER"
-            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, attributes)) : null;
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, attributes))
+            : null;
 
         await Assert.ThrowsAsync<OpenSrsApiException>(
             () => harness.Plugin.TransferAsync(Context(), CancellationToken.None));
@@ -91,10 +92,12 @@ public sealed class OpenSrsTransferTests
     {
         var blocked = new OpenSrsHarness(new FakeOpenSrsServer());
         blocked.Server.Override = request => request.Action == "SW_REGISTER"
-            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(552, false, null)) : null;
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(552, false, null))
+            : null;
         var unknown = new OpenSrsHarness(new FakeOpenSrsServer());
         unknown.Server.Override = request => request.Action == "SW_REGISTER"
-            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(465, false, null)) : null;
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(465, false, null))
+            : null;
 
         var refused = await blocked.Plugin.TransferAsync(Context(), CancellationToken.None);
 

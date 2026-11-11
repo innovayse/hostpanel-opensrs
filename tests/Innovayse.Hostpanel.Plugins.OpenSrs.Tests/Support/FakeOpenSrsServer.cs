@@ -5,6 +5,7 @@ using System.Text;
 using System.Xml.Linq;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support.Enums;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 
@@ -39,8 +40,8 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
     /// <summary>Gets the state of the latest transfer by name; a name that is not there has no transfer.</summary>
     public Dictionary<string, string> TransferStatus { get; } = new(StringComparer.Ordinal);
 
-    /// <summary>Gets the statuses of the orders by name.</summary>
-    public Dictionary<string, List<string>> Orders { get; } = new(StringComparer.Ordinal);
+    /// <summary>Gets the orders by name, oldest first.</summary>
+    public Dictionary<string, List<FakeOrder>> Orders { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets or sets how the fake answers a new registration.</summary>
     public FakeRegisterMode RegisterMode { get; set; } = FakeRegisterMode.Complete;
@@ -49,8 +50,8 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
     public int RejectCode { get; set; } = 440;
 
     /// <summary>
-    /// Gets or sets a hook that may answer a command instead of the model;
-    /// <see langword="null"/> from the hook means the model answers.
+    /// Gets or sets a hook that may answer a command instead of the model; <see langword="null"/> from the hook means
+    /// the model answers.
     /// </summary>
     public Func<FakeRequest, HttpResponseMessage?>? Override { get; set; }
 
@@ -59,8 +60,11 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
     /// <returns>The domain, to be adjusted.</returns>
     public FakeDomain AddDomain(string name)
     {
-        var domain = new FakeDomain { Name = name, Owner = OpenSrsContactMapper.ToOpenSrs(
-            OpenSrsHarness.SampleContact) };
+        var domain = new FakeDomain
+        {
+            Name = name,
+            Owner = OpenSrsContactMapper.ToOpenSrs(OpenSrsHarness.SampleContact),
+        };
         _domains[name] = domain;
         return domain;
     }
@@ -207,7 +211,8 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
             return Reply(211, true, premium.With("status", "taken"));
         }
 
-        if (Orders.TryGetValue(name, out var statuses) && statuses.Contains("pending"))
+        var holding = Orders.GetValueOrDefault(name)?.Any(order => order is { Status: "pending", HoldsName: true });
+        if (holding == true)
         {
             return Reply(221, true, premium.With("status", "taken"));
         }
@@ -231,12 +236,13 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
         switch (type)
         {
             case "all_info":
-                var servers = new OpenSrsList(domain.Nameservers
-                    .Select(
-                        (server, index) => (OpenSrsValue)OpenSrsAssoc.Empty.With(
-                            "name",
-                            server).With("sort_order", (index + 1).ToString(CultureInfo.InvariantCulture)))
-                    .ToList());
+                var servers = new OpenSrsList(
+                    domain.Nameservers
+                        .Select(
+                            (server, index) => (OpenSrsValue)OpenSrsAssoc.Empty
+                                .With("name", server)
+                                .With("sort_order", (index + 1).ToString(CultureInfo.InvariantCulture)))
+                        .ToList());
                 return Reply(
                     200,
                     true,
@@ -273,16 +279,17 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
         if (attributes.Text("reg_type") == "transfer")
         {
             TransferStatus[name] = "pending_owner";
-            Orders[name] = ["pending"];
+            Orders[name] = [new FakeOrder("transfer", "pending", true)];
             return Reply(200, true, OpenSrsAssoc.Empty.With("id", "1001").With("transfer_id", "2002"));
         }
 
         switch (RegisterMode)
         {
             case FakeRegisterMode.Asynchronous:
-                Orders[name] = ["pending"];
+                Orders[name] = [new FakeOrder("new", "pending", true)];
                 return Reply(250, true, OpenSrsAssoc.Empty.With("id", "1002").With("async_reason", "general"));
             case FakeRegisterMode.ForcedPending:
+                Orders[name] = [new FakeOrder("new", "pending", false)];
                 return Reply(200, true, OpenSrsAssoc.Empty.With("id", "1003").With("forced_pending", "1"));
             case FakeRegisterMode.Rejected:
                 return Reply(RejectCode, false, null);
@@ -295,8 +302,10 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
                 domain.Owner = attributes.Assoc("contact_set")?.Assoc("owner") ?? OpenSrsAssoc.Empty;
                 if (attributes.List("nameserver_list") is { } servers)
                 {
-                    domain.Nameservers = servers.Items.OfType<OpenSrsAssoc>().Select(
-                        server => server.Text("name") ?? string.Empty).ToList();
+                    domain.Nameservers = servers.Items
+                        .OfType<OpenSrsAssoc>()
+                        .Select(server => server.Text("name") ?? string.Empty)
+                        .ToList();
                 }
 
                 return Reply(200, true, OpenSrsAssoc.Empty.With("id", "1004").With("registration_code", "SYNTH"));
@@ -330,7 +339,7 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
         }
 
         TransferStatus[name] = "cancelled";
-        Orders[name] = ["cancelled"];
+        Orders[name] = [new FakeOrder("transfer", "cancelled", false)];
         return Reply(200, true, null);
     }
 
@@ -347,11 +356,11 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
 
         if (attributes.Text("currentexpirationyear") != domain.Expires.Year.ToString(CultureInfo.InvariantCulture))
         {
-            return Reply(541, false, null);
+            return Reply(555, false, null);
         }
 
-        domain.Expires = domain.Expires.AddYears(
-            int.Parse(attributes.Text("period") ?? "1", CultureInfo.InvariantCulture));
+        var years = int.Parse(attributes.Text("period") ?? "1", CultureInfo.InvariantCulture);
+        domain.Expires = domain.Expires.AddYears(years);
         return Reply(
             200,
             true,
@@ -407,8 +416,10 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
             return Reply(480, false, null);
         }
 
-        var assigned = attributes.List(
-            "assign_ns")?.Items.OfType<OpenSrsScalar>().Select(scalar => scalar.Text).ToList() ?? [];
+        var assigned = attributes.List("assign_ns")?.Items
+            .OfType<OpenSrsScalar>()
+            .Select(scalar => scalar.Text)
+            .ToList() ?? [];
         if (assigned.Any(server => !server.Contains('.')))
         {
             return Reply(465, false, null);
@@ -423,13 +434,16 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
     /// <returns>The answer.</returns>
     private string OrdersOf(string name)
     {
-        var statuses = Orders.GetValueOrDefault(name) ?? [];
-        var list = new OpenSrsList(statuses
-            .Select(
-                (status, index) => (OpenSrsValue)OpenSrsAssoc.Empty.With(
-                    "id",
-                    (index + 1).ToString(CultureInfo.InvariantCulture)).With("status", status).With("type", "new"))
-            .ToList());
+        var orders = Orders.GetValueOrDefault(name) ?? [];
+        var list = new OpenSrsList(
+            orders
+                .Select(
+                    (order, index) => (OpenSrsValue)OpenSrsAssoc.Empty
+                        .With("id", (index + 1).ToString(CultureInfo.InvariantCulture))
+                        .With("domain", name)
+                        .With("status", order.Status)
+                        .With("type", order.Type))
+                .ToList());
         return Reply(200, true, OpenSrsAssoc.Empty.With("orders", list));
     }
 }

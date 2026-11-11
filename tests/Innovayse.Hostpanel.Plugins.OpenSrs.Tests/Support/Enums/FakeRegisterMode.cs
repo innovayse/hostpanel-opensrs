@@ -1,4 +1,4 @@
-namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
+namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support.Enums;
 
 /// <summary>How the fake OpenSRS answers a new registration.</summary>
 internal enum FakeRegisterMode

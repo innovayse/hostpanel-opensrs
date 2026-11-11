@@ -42,6 +42,12 @@ internal static class OpenSrsTokens
     /// <summary>The status of a Canadian order that waits for the owner.</summary>
     public const string OrderOwnerApproval = "ca_owner_approval";
 
+    /// <summary>The kind of an order that registers a new domain.</summary>
+    public const string OrderTypeNew = "new";
+
+    /// <summary>The kind of an order that transfers a domain in.</summary>
+    public const string OrderTypeTransfer = "transfer";
+
     /// <summary>The state of WHOIS privacy when it is on.</summary>
     public const string PrivacyEnabled = "enabled";
 

@@ -7,16 +7,21 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Application;
 /// <summary>Turning the account of a call into a connection: what is not configured is not sent anywhere.</summary>
 public sealed class OpenSrsConnectionsTests
 {
+    /// <summary>Builds the account of a call.</summary>
+    /// <param name="apiUrl">The saved address, or <see langword="null"/>.</param>
+    /// <param name="testMode">Whether the account asks for the sandbox.</param>
+    /// <returns>The account.</returns>
+    private static RegistrarConnection Account(string? apiUrl, bool testMode)
+    {
+        return new RegistrarConnection("user", "key", apiUrl, null, testMode);
+    }
+
     /// <summary>With no saved address the account reaches the live API, or the test API in test mode.</summary>
     [Fact]
     public void From_NoAddress_ChoosesLiveOrTest()
     {
-        Assert.Equal(
-            OpenSrsHosts.Live,
-            OpenSrsConnections.From(new RegistrarConnection("user", "key", null, null, false))?.Endpoint);
-        Assert.Equal(
-            OpenSrsHosts.Test,
-            OpenSrsConnections.From(new RegistrarConnection("user", "key", null, null, true))?.Endpoint);
+        Assert.Equal(OpenSrsHosts.Live, OpenSrsConnections.From(Account(null, false))?.Endpoint);
+        Assert.Equal(OpenSrsHosts.Test, OpenSrsConnections.From(Account(null, true))?.Endpoint);
     }
 
     /// <summary>A missing user name or key is not configured.</summary>
@@ -32,17 +37,41 @@ public sealed class OpenSrsConnectionsTests
         Assert.Null(OpenSrsConnections.From(new RegistrarConnection(user, key, null, null, false)));
     }
 
-    /// <summary>A saved https address is used, and any other address is not.</summary>
+    /// <summary>A saved https address of an OpenSRS host is used, whatever the port and path.</summary>
     [Fact]
-    public void From_SavedAddress_MustBeHttps()
+    public void From_SavedAddressOfAnOpenSrsHost_IsUsed()
     {
         Assert.Equal(
-            new Uri("https://proxy.example.test/"),
-            OpenSrsConnections.From(
-                new RegistrarConnection("user", "key", "https://proxy.example.test/", null, false))?.Endpoint);
-        Assert.Null(
-            OpenSrsConnections.From(new RegistrarConnection("user", "key", "http://proxy.example.test/", null, false)));
-        Assert.Null(OpenSrsConnections.From(new RegistrarConnection("user", "key", "not an address", null, false)));
+            new Uri("https://rr-n1-tor.opensrs.net:55443/other"),
+            OpenSrsConnections.From(Account("https://rr-n1-tor.opensrs.net:55443/other", false))?.Endpoint);
+        Assert.Equal(
+            new Uri("https://HORIZON.opensrs.net/"),
+            OpenSrsConnections.From(Account("https://HORIZON.opensrs.net/", true))?.Endpoint);
+    }
+
+    /// <summary>A saved address that is not https is not used.</summary>
+    [Fact]
+    public void From_SavedAddressThatIsNotHttps_IsNull()
+    {
+        Assert.Null(OpenSrsConnections.From(Account("http://horizon.opensrs.net:55443/", true)));
+        Assert.Null(OpenSrsConnections.From(Account("not an address", true)));
+    }
+
+    /// <summary>
+    /// A saved address of a host that is not OpenSRS is not used, so the commands, which carry contacts and
+    /// authorization codes, are never sent there.
+    /// </summary>
+    /// <param name="apiUrl">The saved address.</param>
+    /// <param name="testMode">Whether the account asks for the sandbox.</param>
+    [Theory]
+    [InlineData("https://proxy.example.test/", false)]
+    [InlineData("https://proxy.example.test/", true)]
+    [InlineData("https://horizon.opensrs.net.example.test/", true)]
+    [InlineData("https://rr-n1-tor.opensrs.net@proxy.example.test/", false)]
+    [InlineData("https://opensrs.net/", false)]
+    public void From_SavedAddressOfAnotherHost_IsNull(string apiUrl, bool testMode)
+    {
+        Assert.Null(OpenSrsConnections.From(Account(apiUrl, testMode)));
     }
 
     /// <summary>
@@ -51,8 +80,7 @@ public sealed class OpenSrsConnectionsTests
     [Fact]
     public void From_TestModeWithTheLiveAddress_IsNull()
     {
-        Assert.Null(
-            OpenSrsConnections.From(new RegistrarConnection("user", "key", OpenSrsHosts.Live.ToString(), null, true)));
+        Assert.Null(OpenSrsConnections.From(Account(OpenSrsHosts.Live.ToString(), true)));
     }
 
     /// <summary>Blanks around the user name and the key, as pasted into a form, are dropped.</summary>

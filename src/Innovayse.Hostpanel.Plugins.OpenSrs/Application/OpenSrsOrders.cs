@@ -9,13 +9,19 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 
 /// <summary>
-/// The operations that place or follow an order: the availability check, registration, transfer in,
-/// renewal, the check on a pending order and the cancel of a transfer. The reference of a domain is
-/// its normalized name. Each operation looks at what OpenSRS holds before it acts, so a repeat after a
-/// lost answer finds the first attempt and answers <see cref="PanelOperationOutcome.AlreadyApplied"/>.
+/// The operations that place or follow an order: the availability check, registration, transfer in, renewal, the check
+/// on a pending order and the cancel of a transfer. The reference of a domain is its normalized name. Each operation
+/// looks at what OpenSRS holds before it acts, so a repeat after a lost answer finds the first attempt and answers
+/// <see cref="PanelOperationOutcome.AlreadyApplied"/>.
 /// </summary>
 internal sealed class OpenSrsOrders
 {
+    /// <summary>The kinds of order that register a domain.</summary>
+    private static readonly string[] RegistrationOrders = [OpenSrsTokens.OrderTypeNew];
+
+    /// <summary>The kinds of order that bring a domain to the reseller: a registration or a transfer in.</summary>
+    private static readonly string[] IncomingOrders = [OpenSrsTokens.OrderTypeNew, OpenSrsTokens.OrderTypeTransfer];
+
     /// <summary>The port to OpenSRS.</summary>
     private readonly IOpenSrsApi _api;
 
@@ -32,8 +38,8 @@ internal sealed class OpenSrsOrders
     }
 
     /// <summary>
-    /// Checks whether a domain name can be registered. A registry premium
-    /// name is not available, because the plugin cannot confirm its price.
+    /// Checks whether a domain name can be registered. A registry premium name is not available, because the plugin
+    /// cannot confirm its price.
     /// </summary>
     /// <param name="context">The account and the name.</param>
     /// <param name="ct">Cancellation token.</param>
@@ -58,8 +64,8 @@ internal sealed class OpenSrsOrders
         {
             OpenSrsLookupOutcome.Available => ValueResult<RegistrarAvailability, RegistrarRefusalReason>.Done(
                 new RegistrarAvailability(true)),
-            OpenSrsLookupOutcome.Taken or OpenSrsLookupOutcome.Premium or OpenSrsLookupOutcome.WaitingRegistration =>
-                ValueResult<RegistrarAvailability, RegistrarRefusalReason>.Done(new RegistrarAvailability(false)),
+            OpenSrsLookupOutcome.Taken or OpenSrsLookupOutcome.Premium or OpenSrsLookupOutcome.WaitingRegistration
+                => ValueResult<RegistrarAvailability, RegistrarRefusalReason>.Done(new RegistrarAvailability(false)),
             OpenSrsLookupOutcome.NotServiced => ValueResult<RegistrarAvailability, RegistrarRefusalReason>.Refused(
                 RegistrarRefusalReason.TldNotSupported),
             _ => throw OpenSrsApiException.Undecided(OpenSrsAction.Lookup, reply.ResponseCode),
@@ -115,12 +121,19 @@ internal sealed class OpenSrsOrders
                 throw OpenSrsApiException.Undecided(OpenSrsAction.Lookup, lookup.ResponseCode);
         }
 
+        // An order that OpenSRS forced into its pending queue does not take the name, so the lookup of a retry still
+        // says available; only the list of orders shows the order the first attempt left.
+        if (await HasPendingOrderAsync(connection, name, RegistrationOrders, ct))
+        {
+            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(PendingOrder(name));
+        }
+
         var command = OpenSrsCommands.Register(
             name,
             context.Years,
             context.WhoisPrivacy,
             context.AutoRenew,
-            context.Nameservers.Select(nameserver => nameserver.Trim().ToLowerInvariant()).ToList(),
+            OpenSrsNameservers.Normalize(context.Nameservers),
             OpenSrsContactMapper.ToOpenSrs(context.Contact),
             OpenSrsProfileCredentials.NewUsername(),
             OpenSrsProfileCredentials.NewPassword());
@@ -231,9 +244,12 @@ internal sealed class OpenSrsOrders
             return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(ActiveOrder(name, held));
         }
 
+        // The year the host holds is what lets the registry refuse a repeat. Without it the plugin names the year it
+        // has just read, so the registry has nothing to compare and cannot refuse a repeat.
+        var currentYear = (context.CurrentExpiresAt ?? expiry).ToUniversalTime().Year;
         var reply = await _api.SendAsync(
             connection,
-            OpenSrsCommands.Renew(name, context.Years, autoRenew, expiry.Year),
+            OpenSrsCommands.Renew(name, context.Years, autoRenew, currentYear),
             ct);
         if (reply.IsOk)
         {
@@ -246,6 +262,14 @@ internal sealed class OpenSrsOrders
         {
             var after = await _directory.FindAsync(connection, name, ct)
                 ?? throw OpenSrsApiException.Undecided(OpenSrsAction.Renew, reply.ResponseCode);
+
+            // The year the host named can differ from the year OpenSRS holds; then 555 says nothing about this renewal.
+            if (context.CurrentExpiresAt is { } named
+                && (after.ExpiresAt is not { } renewedTo || renewedTo < named.AddYears(context.Years)))
+            {
+                throw OpenSrsApiException.Undecided(OpenSrsAction.Renew, reply.ResponseCode);
+            }
+
             return ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(
                 new RegistrarOrder(name.Value, after.ExpiresAt, false));
         }
@@ -289,21 +313,17 @@ internal sealed class OpenSrsOrders
             return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(PendingOrder(name));
         }
 
-        var orders = await _api.SendAsync(connection, OpenSrsCommands.OrdersByDomain(name), ct);
-        return OpenSrsReplyReader.HasPendingOrder(orders) switch
-        {
-            true => ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(PendingOrder(name)),
-            false => ValueResult<RegistrarOrder, RegistrarRefusalReason>.NotFound(),
-            null => throw OpenSrsApiException.Undecided(OpenSrsAction.GetOrdersByDomain, orders.ResponseCode),
-        };
+        return await HasPendingOrderAsync(connection, name, IncomingOrders, ct)
+            ? ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(PendingOrder(name))
+            : ValueResult<RegistrarOrder, RegistrarRefusalReason>.NotFound();
     }
 
     /// <summary>Cancels a transfer in that waits for the approval of the owner.</summary>
     /// <param name="context">The account and the domain.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>
-    /// Done, already cancelled, not found for a domain without a transfer,
-    /// or a refusal for a transfer that can no longer be cancelled.
+    /// Done, already cancelled, not found for a domain without a transfer, or a refusal for a transfer that can no
+    /// longer be cancelled.
     /// </returns>
     public async Task<OperationResult<RegistrarRefusalReason>> CancelTransferAsync(
         RegistrarDomainContext context,
@@ -368,14 +388,27 @@ internal sealed class OpenSrsOrders
         OpenSrsDomainName name,
         CancellationToken ct)
     {
+        return await HasPendingOrderAsync(connection, name, RegistrationOrders, ct)
+            ? ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(PendingOrder(name))
+            : ValueResult<RegistrarOrder, RegistrarRefusalReason>.Refused(RegistrarRefusalReason.DomainUnavailable);
+    }
+
+    /// <summary>Asks whether the reseller has an order of the given kinds for a domain that still waits.</summary>
+    /// <param name="connection">The account.</param>
+    /// <param name="name">The domain.</param>
+    /// <param name="types">The kinds of order that count.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns><see langword="true"/> when such an order waits.</returns>
+    /// <exception cref="OpenSrsApiException">The answer does not tell whether such an order waits.</exception>
+    private async Task<bool> HasPendingOrderAsync(
+        OpenSrsConnection connection,
+        OpenSrsDomainName name,
+        IReadOnlyCollection<string> types,
+        CancellationToken ct)
+    {
         var orders = await _api.SendAsync(connection, OpenSrsCommands.OrdersByDomain(name), ct);
-        return OpenSrsReplyReader.HasPendingOrder(orders) switch
-        {
-            true => ValueResult<RegistrarOrder, RegistrarRefusalReason>.AlreadyDone(PendingOrder(name)),
-            false => ValueResult<RegistrarOrder, RegistrarRefusalReason>.Refused(
-                RegistrarRefusalReason.DomainUnavailable),
-            null => throw OpenSrsApiException.Undecided(OpenSrsAction.GetOrdersByDomain, orders.ResponseCode),
-        };
+        return OpenSrsReplyReader.HasPendingOrder(orders, name, types)
+            ?? throw OpenSrsApiException.Undecided(OpenSrsAction.GetOrdersByDomain, orders.ResponseCode);
     }
 
     /// <summary>Turns the answer to a registration or transfer order into the answer of the operation.</summary>

@@ -9,8 +9,8 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Infrastructure.Xml;
 /// <summary>
 /// Reads the XML document OpenSRS answers with. The parser refuses every document type declaration; the one declaration
 /// OpenSRS itself writes, which names its own document type and holds no definitions, is taken off the text first, so
-/// nothing is ever loaded or expanded. Anything that is not a well formed document of the protocol is malformed, and
-/// no text of the document reaches an exception.
+/// nothing is ever loaded or expanded. Anything that is not a well formed document of the protocol is malformed, and no
+/// text of the document reaches an exception.
 /// </summary>
 internal static partial class OpenSrsXmlReader
 {
@@ -25,7 +25,17 @@ internal static partial class OpenSrsXmlReader
     /// <exception cref="OpenSrsApiException">The text is not a well formed document of the protocol.</exception>
     public static OpenSrsReply Read(string text)
     {
-        var document = Load(OpenSrsDoctype().Replace(text, DeclarationReplacement, 1));
+        string withoutDoctype;
+        try
+        {
+            withoutDoctype = OpenSrsDoctype().Replace(text, DeclarationReplacement, 1);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            throw OpenSrsApiException.Malformed();
+        }
+
+        var document = Load(withoutDoctype);
         var block = document.Root is { } root && root.Name.LocalName == OpenSrsXmlNames.Envelope
             ? root.Element(OpenSrsXmlNames.Body)?.Element(OpenSrsXmlNames.DataBlock)
             : null;
@@ -64,7 +74,8 @@ internal static partial class OpenSrsXmlReader
     [GeneratedRegex(
         @"\A(?<declaration>\s*<\?xml[^>]*\?>)?\s*<!DOCTYPE OPS_envelope"
         + @"(?:\s+SYSTEM\s+(?:'ops\.dtd'|""ops\.dtd""))?\s*>",
-        RegexOptions.CultureInvariant)]
+        RegexOptions.CultureInvariant,
+        OpenSrsLimits.MatchTimeoutMilliseconds)]
     private static partial Regex OpenSrsDoctype();
 
     /// <summary>Parses the text, with document type declarations prohibited.</summary>

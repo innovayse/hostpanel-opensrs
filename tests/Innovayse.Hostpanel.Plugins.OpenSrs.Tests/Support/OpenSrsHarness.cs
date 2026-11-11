@@ -31,16 +31,15 @@ internal sealed class OpenSrsHarness
     public OpenSrsHarness(FakeOpenSrsServer server)
     {
         Server = server;
-        Transport = new StubPanelTransport(server);
         Logger = new RecordingLogger();
-        Plugin = new OpenSrsRegistrarPlugin(new ConfigurationBuilder().Build(), Logger, Transport);
+        Plugin = new OpenSrsRegistrarPlugin(
+            new ConfigurationBuilder().Build(),
+            Logger,
+            new StubPanelTransport(server));
     }
 
     /// <summary>Gets the fake OpenSRS.</summary>
     public FakeOpenSrsServer Server { get; }
-
-    /// <summary>Gets the transport the plugin sends its requests through.</summary>
-    public StubPanelTransport Transport { get; }
 
     /// <summary>Gets the logger the plugin writes to.</summary>
     public RecordingLogger Logger { get; }

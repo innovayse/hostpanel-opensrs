@@ -19,13 +19,15 @@ public sealed class OpenSrsFailClosedTests
     [InlineData(300)]
     [InlineData(310)]
     [InlineData(400)]
+    [InlineData(465)]
     [InlineData(702)]
     [InlineData(999)]
     public async Task Operation_UnclassifiedAnswerWhileLooking_Throws(int code)
     {
         var harness = OpenSrsHarness.WithHeldDomain();
         harness.Server.Override = request => request.Action == "GET"
-            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(code, false, null)) : null;
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(code, false, null))
+            : null;
         var flag = new RegistrarFlagContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain(), true);
 
         var failure = await Assert.ThrowsAsync<OpenSrsApiException>(
@@ -43,7 +45,8 @@ public sealed class OpenSrsFailClosedTests
     {
         var harness = OpenSrsHarness.WithHeldDomain();
         harness.Server.Override = request => request.Action == "MODIFY"
-            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(400, false, null)) : null;
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(400, false, null))
+            : null;
 
         await Assert.ThrowsAsync<OpenSrsApiException>(
             () => harness.Plugin.SetRegistrarLockAsync(
@@ -83,7 +86,8 @@ public sealed class OpenSrsFailClosedTests
     {
         var harness = OpenSrsHarness.WithHeldDomain();
         harness.Server.Override = request => request.Action == "GET"
-            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, OpenSrsAssoc.Empty.With("sponsoring_rsp", "1"))) : null;
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, OpenSrsAssoc.Empty.With("sponsoring_rsp", "1")))
+            : null;
 
         var failure = await Assert.ThrowsAsync<OpenSrsApiException>(
             () => harness.Plugin.SetAutoRenewAsync(
@@ -101,7 +105,8 @@ public sealed class OpenSrsFailClosedTests
     {
         var harness = OpenSrsHarness.WithHeldDomain();
         harness.Server.Override = request => request.Action == "GET"
-            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, null)) : null;
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, null))
+            : null;
 
         await Assert.ThrowsAsync<OpenSrsApiException>(
             () => harness.Plugin.GetContactAsync(OpenSrsHarness.DomainContext(), CancellationToken.None));

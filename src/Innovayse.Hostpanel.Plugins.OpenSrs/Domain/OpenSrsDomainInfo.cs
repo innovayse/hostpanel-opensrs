@@ -54,8 +54,8 @@ internal sealed class OpenSrsDomainInfo
     public IReadOnlyList<string> Nameservers { get; }
 
     /// <summary>
-    /// Gets the contact of the owner in the form of OpenSRS, or
-    /// <see langword="null"/> when the answer has none. Personal data.
+    /// Gets the contact of the owner in the form of OpenSRS, or <see langword="null"/> when the answer has none.
+    /// Personal data.
     /// </summary>
     public OpenSrsAssoc? Owner { get; }
 
@@ -106,15 +106,19 @@ internal sealed class OpenSrsDomainInfo
         {
             if (item is OpenSrsAssoc entry && entry.Text(OpenSrsKeys.NameserverName) is { Length: > 0 } name)
             {
-                var position = int.TryParse(entry.Text(OpenSrsKeys.NameserverSortOrderReply), out var parsed) ? parsed
+                var position = int.TryParse(entry.Text(OpenSrsKeys.NameserverSortOrderReply), out var parsed)
+                    ? parsed
                     : int.MaxValue;
-                entries.Add((position, index, name.Trim().ToLowerInvariant()));
+                entries.Add((position, index, OpenSrsNameservers.Normalize(name)));
             }
 
             index++;
         }
 
-        return entries.OrderBy(
-            entry => entry.Position).ThenBy(entry => entry.Index).Select(entry => entry.Name).ToList();
+        return entries
+            .OrderBy(entry => entry.Position)
+            .ThenBy(entry => entry.Index)
+            .Select(entry => entry.Name)
+            .ToList();
     }
 }

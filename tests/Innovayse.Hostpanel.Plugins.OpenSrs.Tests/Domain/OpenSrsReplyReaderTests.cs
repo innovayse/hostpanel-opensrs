@@ -89,31 +89,92 @@ public sealed class OpenSrsReplyReaderTests
         Assert.Null(OpenSrsReplyReader.PrivacyEnabled(Reply(false, 400)));
     }
 
-    /// <summary>A pending order is found among the orders of a domain.</summary>
-    [Fact]
-    public void HasPendingOrder_Orders_AreRead()
+    /// <summary>Builds the answer to a list of orders.</summary>
+    /// <param name="orders">The orders, each with its items.</param>
+    /// <returns>The answer.</returns>
+    private static OpenSrsReply Orders(params OpenSrsAssoc[] orders)
     {
-        static OpenSrsReply WithStatus(string status)
-        {
-            var orders = new OpenSrsList([OpenSrsAssoc.Empty.With("status", status)]);
-            return new OpenSrsReply(true, 200, OpenSrsAssoc.Empty.With("orders", orders));
-        }
+        var list = new OpenSrsList(orders.Cast<OpenSrsValue>().ToList());
+        return Reply(true, 200, OpenSrsAssoc.Empty.With("orders", list));
+    }
 
-        Assert.True(OpenSrsReplyReader.HasPendingOrder(WithStatus("pending")));
-        Assert.True(OpenSrsReplyReader.HasPendingOrder(WithStatus("waiting")));
-        Assert.False(OpenSrsReplyReader.HasPendingOrder(WithStatus("completed")));
-        Assert.False(OpenSrsReplyReader.HasPendingOrder(Reply(true, 200)));
-        Assert.Null(OpenSrsReplyReader.HasPendingOrder(Reply(false, 400)));
+    /// <summary>Builds one order of the list.</summary>
+    /// <param name="status">The status of the order.</param>
+    /// <param name="type">The kind of the order.</param>
+    /// <param name="domain">The domain of the order.</param>
+    /// <returns>The order.</returns>
+    private static OpenSrsAssoc Order(string status, string type = "new", string domain = "example.com")
+    {
+        return OpenSrsAssoc.Empty.With("status", status).With("type", type).With("domain", domain);
+    }
+
+    /// <summary>The statuses that mean OpenSRS still works on an order count, the others do not.</summary>
+    /// <param name="status">The status of the order.</param>
+    /// <param name="expected">Whether the order counts as waiting.</param>
+    [Theory]
+    [InlineData("pending", true)]
+    [InlineData("waiting", true)]
+    [InlineData("pending_fax", true)]
+    [InlineData("ca_owner_approval", true)]
+    [InlineData("completed", false)]
+    [InlineData("cancelled", false)]
+    public void HasPendingOrder_OrderStatus_DecidesWhetherItWaits(string status, bool expected)
+    {
+        var name = OpenSrsDomainName.Parse("example.com")!;
+
+        Assert.Equal(expected, OpenSrsReplyReader.HasPendingOrder(Orders(Order(status)), name, ["new"]));
+    }
+
+    /// <summary>A waiting order of another kind, or of another domain, is not the one asked about.</summary>
+    [Fact]
+    public void HasPendingOrder_OtherKindOrOtherDomain_DoesNotCount()
+    {
+        var name = OpenSrsDomainName.Parse("example.com")!;
+
+        Assert.False(OpenSrsReplyReader.HasPendingOrder(Orders(Order("pending", "renew")), name, ["new"]));
+        Assert.False(
+            OpenSrsReplyReader.HasPendingOrder(Orders(Order("pending", domain: "other.example")), name, ["new"]));
+        Assert.True(
+            OpenSrsReplyReader.HasPendingOrder(
+                Orders(Order("pending", "transfer", "EXAMPLE.com")),
+                name,
+                ["new", "transfer"]));
+    }
+
+    /// <summary>
+    /// A waiting order that does not say its kind or its domain cannot be told from the one asked about, so the answer
+    /// is undecided; a match elsewhere in the list still decides.
+    /// </summary>
+    [Fact]
+    public void HasPendingOrder_WaitingOrderWithoutKindOrDomain_IsUndecided()
+    {
+        var name = OpenSrsDomainName.Parse("example.com")!;
+        var withoutKind = OpenSrsAssoc.Empty.With("status", "pending").With("domain", "example.com");
+        var withoutDomain = OpenSrsAssoc.Empty.With("status", "pending").With("type", "new");
+
+        Assert.Null(OpenSrsReplyReader.HasPendingOrder(Orders(withoutKind), name, ["new"]));
+        Assert.Null(OpenSrsReplyReader.HasPendingOrder(Orders(withoutDomain), name, ["new"]));
+        Assert.True(OpenSrsReplyReader.HasPendingOrder(Orders(withoutKind, Order("pending")), name, ["new"]));
+    }
+
+    /// <summary>An answer without orders has none waiting, and an answer that is no success is undecided.</summary>
+    [Fact]
+    public void HasPendingOrder_NoOrdersOrNoSuccess_IsFalseOrNull()
+    {
+        var name = OpenSrsDomainName.Parse("example.com")!;
+
+        Assert.False(OpenSrsReplyReader.HasPendingOrder(Reply(true, 200), name, ["new"]));
+        Assert.Null(OpenSrsReplyReader.HasPendingOrder(Reply(false, 400), name, ["new"]));
     }
 
     /// <summary>The state of a transfer is read from its status, and an unknown status is not guessed at.</summary>
     [Fact]
     public void TransferState_Statuses_AreRead()
     {
-        var pending = OpenSrsTransferState.From(
-            Reply(true, 200, OpenSrsAssoc.Empty.With("status", "pending_registry").With("transferrable", "0")));
-        var open = OpenSrsTransferState.From(
-            Reply(true, 200, OpenSrsAssoc.Empty.With("status", "undef").With("transferrable", "1")));
+        var pendingAttributes = OpenSrsAssoc.Empty.With("status", "pending_registry").With("transferrable", "0");
+        var openAttributes = OpenSrsAssoc.Empty.With("status", "undef").With("transferrable", "1");
+        var pending = OpenSrsTransferState.From(Reply(true, 200, pendingAttributes));
+        var open = OpenSrsTransferState.From(Reply(true, 200, openAttributes));
 
         Assert.NotNull(pending);
         Assert.True(pending.IsPending);

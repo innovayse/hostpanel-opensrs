@@ -7,8 +7,8 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Infrastructure;
 public sealed class OpenSrsSignatureTests
 {
     /// <summary>
-    /// The signature is the digest of the digest of the document and the key,
-    /// followed by the key; the expected value was made outside the plugin.
+    /// The signature is the digest of the digest of the document and the key, followed by the key; the expected value
+    /// was made outside the plugin.
     /// </summary>
     [Fact]
     public void Sign_KnownDocument_MatchesTheReferenceValue()

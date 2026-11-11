@@ -12,11 +12,10 @@ public sealed class OpenSrsCommandsTests
     private static readonly OpenSrsDomainName Name = OpenSrsDomainName.Parse("example.com")!;
 
     /// <summary>
-    /// A registration carries the period, the flags, the nameservers
-    /// with positions from 1 and the contact for three roles.
+    /// A registration carries the period, the flags, the nameservers numbered from 1 and the contact for three roles.
     /// </summary>
     [Fact]
-    public void Register_CarriesWhatTheReferenceAsks()
+    public void Register_WithNameservers_CarriesWhatTheReferenceAsks()
     {
         var contact = OpenSrsAssoc.Empty.With("first_name", "Example");
 
@@ -69,7 +68,7 @@ public sealed class OpenSrsCommandsTests
 
     /// <summary>A transfer in carries the authorization code, and applies the contact when it completes.</summary>
     [Fact]
-    public void Transfer_CarriesTheAuthorizationCode()
+    public void Transfer_WithTheCode_CarriesTheAuthorizationCode()
     {
         var command = OpenSrsCommands.Transfer(
             Name,
@@ -86,7 +85,7 @@ public sealed class OpenSrsCommandsTests
 
     /// <summary>A renewal names the expiry year the registry holds and the number of years.</summary>
     [Fact]
-    public void Renew_NamesTheExpiryYear()
+    public void Renew_WithTheYear_NamesTheExpiryYear()
     {
         var command = OpenSrsCommands.Renew(Name, 3, true, 2027);
 
@@ -97,7 +96,7 @@ public sealed class OpenSrsCommandsTests
 
     /// <summary>Every change affects the one domain only.</summary>
     [Fact]
-    public void Modifications_AffectOneDomainOnly()
+    public void Modifications_Built_AffectOneDomainOnly()
     {
         var commands = new[]
         {
@@ -116,7 +115,7 @@ public sealed class OpenSrsCommandsTests
 
     /// <summary>A contact change also applies to the administrative and billing contacts.</summary>
     [Fact]
-    public void SetContact_AppliesToAdminAndBilling()
+    public void SetContact_Built_AppliesToAdminAndBilling()
     {
         var command = OpenSrsCommands.SetContact(Name, OpenSrsAssoc.Empty);
 
@@ -127,7 +126,7 @@ public sealed class OpenSrsCommandsTests
 
     /// <summary>The nameserver replacement lists the servers in order.</summary>
     [Fact]
-    public void AssignNameservers_ListsTheServers()
+    public void AssignNameservers_TwoServers_ListsTheServers()
     {
         var command = OpenSrsCommands.AssignNameservers(Name, ["ns1.example.test", "ns2.example.test"]);
 
@@ -137,7 +136,7 @@ public sealed class OpenSrsCommandsTests
 
     /// <summary>The balance read takes no attributes.</summary>
     [Fact]
-    public void Balance_HasNoAttributes()
+    public void Balance_Built_HasNoAttributes()
     {
         Assert.Null(OpenSrsCommands.Balance().Attributes);
     }

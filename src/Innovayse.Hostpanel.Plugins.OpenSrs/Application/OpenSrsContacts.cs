@@ -9,8 +9,8 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 
 /// <summary>
-/// The operations on the registrant contact of a domain. The contact
-/// is personal data: it is never logged or put in an exception.
+/// The operations on the registrant contact of a domain. The contact is personal data, so it is never logged and never
+/// put in an exception.
 /// </summary>
 internal sealed class OpenSrsContacts
 {
@@ -106,13 +106,19 @@ internal sealed class OpenSrsContacts
                 throw OpenSrsApiException.Incomplete(OpenSrsAction.Modify);
             }
 
-            reply = new OpenSrsReply(code == (int)OpenSrsResponseCode.Success, code, OpenSrsAssoc.Empty);
-            if (reply.IsOk)
-            {
-                return OperationResult<RegistrarRefusalReason>.Done();
-            }
+            var entryReply = new OpenSrsReply(code == (int)OpenSrsResponseCode.Success, code, OpenSrsAssoc.Empty);
+            return entryReply.IsOk ? OperationResult<RegistrarRefusalReason>.Done() : Refusal(entryReply);
         }
 
+        return Refusal(reply);
+    }
+
+    /// <summary>Turns an answer that did not carry out the change into a refusal.</summary>
+    /// <param name="reply">The answer, or the outcome OpenSRS reports for the domain.</param>
+    /// <returns>The refusal.</returns>
+    /// <exception cref="OpenSrsApiException">The code has no clear meaning for a contact change.</exception>
+    private static OperationResult<RegistrarRefusalReason> Refusal(OpenSrsReply reply)
+    {
         if (OpenSrsRefusals.For(OpenSrsRefusalScope.Contact, reply) is { } reason)
         {
             return OperationResult<RegistrarRefusalReason>.Refused(reason);

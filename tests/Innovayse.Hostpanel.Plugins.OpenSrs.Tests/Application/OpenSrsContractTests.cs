@@ -4,10 +4,7 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Application;
 
-/// <summary>
-/// The checks the SDK ships for a registrar plugin, run against the
-/// plugin over the fake OpenSRS: the promises the compiler cannot see.
-/// </summary>
+/// <summary>The checks the SDK ships for a registrar plugin, run against the plugin over the fake OpenSRS.</summary>
 public sealed class OpenSrsContractTests
 {
     /// <summary>The domain the contract checks write to.</summary>
@@ -15,7 +12,7 @@ public sealed class OpenSrsContractTests
 
     /// <summary>Registering twice buys once, and the repeat answers the same reference.</summary>
     [Fact]
-    public async Task Register_IsIdempotent()
+    public async Task Register_CalledTwice_BuysOnce()
     {
         var harness = new OpenSrsHarness(new FakeOpenSrsServer());
         var context = new RegistrarRegisterContext(
@@ -36,7 +33,7 @@ public sealed class OpenSrsContractTests
 
     /// <summary>Starting a transfer twice starts it once.</summary>
     [Fact]
-    public async Task Transfer_IsIdempotent()
+    public async Task Transfer_CalledTwice_StartsOnce()
     {
         var harness = new OpenSrsHarness(new FakeOpenSrsServer());
         var context = new RegistrarTransferContext(
@@ -54,7 +51,7 @@ public sealed class OpenSrsContractTests
 
     /// <summary>Renewing twice with the expiry the host held renews once.</summary>
     [Fact]
-    public async Task Renew_IsIdempotent()
+    public async Task Renew_CalledTwiceWithTheHostExpiry_RenewsOnce()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
         var before = harness.Server.Find(Held)!.Expires;
@@ -68,7 +65,7 @@ public sealed class OpenSrsContractTests
 
     /// <summary>Cancelling a transfer twice cancels once.</summary>
     [Fact]
-    public async Task CancelTransfer_IsIdempotent()
+    public async Task CancelTransfer_CalledTwice_CancelsOnce()
     {
         var harness = new OpenSrsHarness(new FakeOpenSrsServer());
         harness.Server.TransferStatus["moved.example"] = "pending_owner";
@@ -82,7 +79,7 @@ public sealed class OpenSrsContractTests
 
     /// <summary>Preparing an outgoing transfer twice unlocks once.</summary>
     [Fact]
-    public async Task InitiateOutgoingTransfer_IsIdempotent()
+    public async Task InitiateOutgoingTransfer_CalledTwice_UnlocksOnce()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 
@@ -95,7 +92,7 @@ public sealed class OpenSrsContractTests
 
     /// <summary>Setting the same nameservers twice writes once.</summary>
     [Fact]
-    public async Task SetNameservers_IsIdempotent()
+    public async Task SetNameservers_CalledTwice_WritesOnce()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
         var context = new RegistrarNameserversContext(
@@ -111,7 +108,7 @@ public sealed class OpenSrsContractTests
 
     /// <summary>Switching auto renew on twice changes it once.</summary>
     [Fact]
-    public async Task SetAutoRenew_IsIdempotent()
+    public async Task SetAutoRenew_CalledTwice_ChangesOnce()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 
@@ -124,7 +121,7 @@ public sealed class OpenSrsContractTests
 
     /// <summary>Switching WHOIS privacy on twice changes it once.</summary>
     [Fact]
-    public async Task SetWhoisPrivacy_IsIdempotent()
+    public async Task SetWhoisPrivacy_CalledTwice_ChangesOnce()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 
@@ -137,7 +134,7 @@ public sealed class OpenSrsContractTests
 
     /// <summary>Unlocking twice unlocks once.</summary>
     [Fact]
-    public async Task SetRegistrarLock_IsIdempotent()
+    public async Task SetRegistrarLock_CalledTwice_UnlocksOnce()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 
@@ -150,7 +147,7 @@ public sealed class OpenSrsContractTests
 
     /// <summary>Setting the same contact twice writes once.</summary>
     [Fact]
-    public async Task SetContact_IsIdempotent()
+    public async Task SetContact_CalledTwice_WritesOnce()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
         var contact = OpenSrsHarness.SampleContact with { City = "Another City" };
@@ -166,7 +163,7 @@ public sealed class OpenSrsContractTests
     /// Every read of a domain the reseller holds answers a value, or the not supported the interface allows.
     /// </summary>
     [Fact]
-    public async Task Reads_AnswerValues()
+    public async Task Reads_OfAHeldDomain_AnswerValues()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 
@@ -174,11 +171,11 @@ public sealed class OpenSrsContractTests
     }
 
     /// <summary>
-    /// Every operation on a domain the reseller does not hold answers not
-    /// found, or the not supported the interface allows, and none throws.
+    /// Every operation on a domain the reseller does not hold answers not found, or the not supported the interface
+    /// allows, and none throws.
     /// </summary>
     [Fact]
-    public async Task UnknownDomain_IsNotFound()
+    public async Task Operations_OnAnUnknownDomain_AreNotFound()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 
@@ -191,7 +188,7 @@ public sealed class OpenSrsContractTests
     /// The connection test answers for a good key, a wrong key and an unreachable registrar instead of throwing.
     /// </summary>
     [Fact]
-    public async Task TestConnection_Answers()
+    public async Task TestConnection_GoodKeyWrongKeyAndDown_Answers()
     {
         var good = OpenSrsHarness.WithHeldDomain();
         var wrongKey = OpenSrsHarness.WithHeldDomain();

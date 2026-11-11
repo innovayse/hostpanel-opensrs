@@ -54,8 +54,8 @@ public sealed class OpenSrsSettingsTests
     }
 
     /// <summary>
-    /// An empty list or a blank entry is refused before anything is
-    /// written, and a name OpenSRS rejects is refused with that reason.
+    /// An empty list or a blank entry is refused before anything is written, and a name OpenSRS rejects is refused with
+    /// that reason.
     /// </summary>
     [Fact]
     public async Task SetNameservers_InvalidList_IsRefused()
@@ -82,7 +82,8 @@ public sealed class OpenSrsSettingsTests
     {
         var harness = OpenSrsHarness.WithHeldDomain();
         harness.Server.Override = request => request.Action == "MODIFY"
-            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(220, true, null)) : null;
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(220, true, null))
+            : null;
 
         var result = await harness.Plugin.SetAutoRenewAsync(Flag(true), CancellationToken.None);
 
@@ -90,11 +91,11 @@ public sealed class OpenSrsSettingsTests
     }
 
     /// <summary>
-    /// Switching renewal on clears the flag that lets the domain
-    /// expire silently, and switching it off keeps that flag as it is.
+    /// Switching renewal on clears the flag that lets the domain expire silently, and switching it off keeps that flag
+    /// as it is.
     /// </summary>
     [Fact]
-    public async Task SetAutoRenew_ClearsOrKeepsTheSilentExpiryFlag()
+    public async Task SetAutoRenew_OnAndOff_ClearsOrKeepsTheSilentExpiryFlag()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
         harness.Server.Find(OpenSrsHarness.Held)!.LetExpire = true;
@@ -124,8 +125,8 @@ public sealed class OpenSrsSettingsTests
     }
 
     /// <summary>
-    /// A top level domain without a lock is not supported for the
-    /// lock switch, and is already prepared for an outgoing transfer.
+    /// A top level domain without a lock is not supported by the lock switch, and is already prepared when an outgoing
+    /// transfer starts.
     /// </summary>
     [Fact]
     public async Task Lock_TldWithoutALock_IsNotSupportedOrAlreadyPrepared()

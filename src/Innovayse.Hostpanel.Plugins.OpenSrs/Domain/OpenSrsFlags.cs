@@ -6,8 +6,7 @@ internal static class OpenSrsFlags
     /// <summary>Reads a flag.</summary>
     /// <param name="text">The text of the answer, or <see langword="null"/>.</param>
     /// <returns>
-    /// <see langword="true"/> for <c>1</c>, <see langword="false"/>
-    /// for <c>0</c> and <see langword="null"/> for anything else.
+    /// <see langword="true"/> for <c>1</c>, <see langword="false"/> for <c>0</c>, otherwise <see langword="null"/>.
     /// </returns>
     public static bool? Read(string? text)
     {

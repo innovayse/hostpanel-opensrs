@@ -1,6 +1,7 @@
 using Hostpanel.Sdk.Plugins.Enums;
 using Hostpanel.Sdk.Plugins.Registrar;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Application;
@@ -50,7 +51,46 @@ public sealed class OpenSrsRenewTests
         Assert.Equal(1, harness.Server.Count("RENEW"));
     }
 
-    /// <summary>A periods outside what OpenSRS renews is refused before anything is spent.</summary>
+    /// <summary>
+    /// Without the expiry of the host the plugin cannot tell a repeat from a new renewal: it names the year it has just
+    /// read, the registry has nothing to compare with, and the domain is renewed again. The README says so.
+    /// </summary>
+    [Fact]
+    public async Task Renew_RepeatWithoutTheHostExpiry_RenewsAgain()
+    {
+        var harness = OpenSrsHarness.WithHeldDomain();
+        var before = harness.Server.Find(OpenSrsHarness.Held)!.Expires;
+
+        await harness.Plugin.RenewAsync(Context(), CancellationToken.None);
+        var repeat = await harness.Plugin.RenewAsync(Context(), CancellationToken.None);
+
+        Assert.Equal(PanelOperationOutcome.Succeeded, repeat.Outcome);
+        Assert.Equal(before.AddYears(2), repeat.Value?.ExpiresAt);
+        Assert.Equal(2, harness.Server.Count("RENEW"));
+    }
+
+    /// <summary>
+    /// The renewal names the year of the expiry the host held, not the year the plugin read. When that year is not the
+    /// year the registry holds, the answer "already renewed" says nothing about this renewal, so it is not reported as
+    /// done.
+    /// </summary>
+    [Fact]
+    public async Task Renew_HostYearDiffersFromTheRegistry_IsNotReportedAsRenewed()
+    {
+        var harness = OpenSrsHarness.WithHeldDomain();
+        var before = harness.Server.Find(OpenSrsHarness.Held)!.Expires;
+        var hostExpiry = new DateTimeOffset(2028, 1, 15, 0, 0, 0, TimeSpan.Zero);
+
+        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(
+            () => harness.Plugin.RenewAsync(Context(1, hostExpiry), CancellationToken.None));
+
+        Assert.Equal(OpenSrsApiFailure.Undecided, failure.Failure);
+        var request = harness.Server.Requests.Single(item => item.Action == "RENEW").Attributes;
+        Assert.Equal("2028", request.Text("currentexpirationyear"));
+        Assert.Equal(before, harness.Server.Find(OpenSrsHarness.Held)!.Expires);
+    }
+
+    /// <summary>A period outside what OpenSRS renews is refused before anything is spent.</summary>
     [Fact]
     public async Task Renew_PeriodOutOfRange_IsRefused()
     {
@@ -68,7 +108,8 @@ public sealed class OpenSrsRenewTests
     {
         var harness = OpenSrsHarness.WithHeldDomain();
         harness.Server.Override = request => request.Action == "RENEW"
-            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(555, false, null)) : null;
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(555, false, null))
+            : null;
 
         var result = await harness.Plugin.RenewAsync(Context(), CancellationToken.None);
 
@@ -76,21 +117,37 @@ public sealed class OpenSrsRenewTests
         Assert.Equal(harness.Server.Find(OpenSrsHarness.Held)!.Expires, result.Value?.ExpiresAt);
     }
 
-    /// <summary>Insufficient funds is a refusal, and an ambiguous code throws.</summary>
+    /// <summary>Insufficient funds is a refusal.</summary>
     [Fact]
-    public async Task Renew_Refusals_AreClassifiedOrThrow()
+    public async Task Renew_InsufficientFunds_IsRefused()
     {
-        var poor = OpenSrsHarness.WithHeldDomain();
-        poor.Server.Override = request => request.Action == "RENEW"
-            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(440, false, null)) : null;
-        var odd = OpenSrsHarness.WithHeldDomain();
-        odd.Server.Override = request => request.Action == "RENEW"
-            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(465, false, null)) : null;
+        var harness = OpenSrsHarness.WithHeldDomain();
+        harness.Server.Override = request => request.Action == "RENEW"
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(440, false, null))
+            : null;
 
-        var refused = await poor.Plugin.RenewAsync(Context(), CancellationToken.None);
+        var refused = await harness.Plugin.RenewAsync(Context(), CancellationToken.None);
 
         Assert.Equal(RegistrarRefusalReason.InsufficientFunds, refused.Reason);
-        await Assert.ThrowsAsync<OpenSrsApiException>(() => odd.Plugin.RenewAsync(Context(), CancellationToken.None));
+    }
+
+    /// <summary>
+    /// A code that is ambiguous for a renewal throws: 465 is not "already renewed", and 480 says the domain is not
+    /// held, which the renewal had already found out.
+    /// </summary>
+    /// <param name="code">The response code.</param>
+    [Theory]
+    [InlineData(465)]
+    [InlineData(480)]
+    public async Task Renew_AmbiguousCode_Throws(int code)
+    {
+        var harness = OpenSrsHarness.WithHeldDomain();
+        harness.Server.Override = request => request.Action == "RENEW"
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(code, false, null))
+            : null;
+
+        await Assert.ThrowsAsync<OpenSrsApiException>(
+            () => harness.Plugin.RenewAsync(Context(), CancellationToken.None));
     }
 
     /// <summary>A domain the reseller does not hold is not found and nothing is renewed.</summary>

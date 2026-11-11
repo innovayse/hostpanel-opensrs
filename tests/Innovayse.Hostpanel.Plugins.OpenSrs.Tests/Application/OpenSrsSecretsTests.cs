@@ -6,8 +6,7 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Application;
 
 /// <summary>
-/// Secrets: the key, the authorization code and the contact never
-/// appear in a result, an exception, a log line or an address.
+/// Secrets: the key, the authorization code and the contact appear in no result, exception, log line or address.
 /// </summary>
 public sealed class OpenSrsSecretsTests
 {
@@ -51,8 +50,8 @@ public sealed class OpenSrsSecretsTests
     }
 
     /// <summary>
-    /// An HTTP error, a malformed answer and an unclassified code leave the secrets
-    /// out of the exception and the log, and the answer's own text is never repeated.
+    /// An HTTP error, a malformed answer and an unclassified code leave the secrets out of the exception and the log,
+    /// and the answer's own text is never repeated.
     /// </summary>
     [Fact]
     public async Task Operations_FailedAnswers_LeakNothing()
@@ -63,7 +62,8 @@ public sealed class OpenSrsSecretsTests
             OpenSrsHarness.Domain(),
             OpenSrsHarness.SampleContact with { City = "Another City" });
         harness.Server.Override = request => request.Action == "MODIFY"
-            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(400, false, null)) : null;
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(400, false, null))
+            : null;
 
         var failure = await Assert.ThrowsAsync<OpenSrsApiException>(
             () => harness.Plugin.SetContactAsync(context, CancellationToken.None));
@@ -80,7 +80,7 @@ public sealed class OpenSrsSecretsTests
     /// No request carries the key, the API address holds no secret, and the key signs but is never sent.
     /// </summary>
     [Fact]
-    public async Task Requests_NeverCarryTheKey()
+    public async Task Requests_AnyOperation_NeverCarryTheKey()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 
@@ -108,7 +108,7 @@ public sealed class OpenSrsSecretsTests
     /// The results the plugin returns print without the code, the key or the contact, as the contract requires.
     /// </summary>
     [Fact]
-    public async Task Results_HideTheirSecrets()
+    public async Task Results_OfReads_HideTheirSecrets()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 

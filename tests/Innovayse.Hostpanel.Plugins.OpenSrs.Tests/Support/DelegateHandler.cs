@@ -1,8 +1,7 @@
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 
 /// <summary>
-/// A stand-in server whose every answer is made by a function, for
-/// the tests of the client that need a raw answer or a failure.
+/// A stand-in server whose every answer is made by a function, for the client tests that need a raw answer or failure.
 /// </summary>
 internal sealed class DelegateHandler : HttpMessageHandler
 {

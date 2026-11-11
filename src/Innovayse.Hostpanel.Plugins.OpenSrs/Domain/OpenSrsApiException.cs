@@ -1,12 +1,13 @@
+using System.Net;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 
 /// <summary>
-/// A call to OpenSRS whose outcome the plugin does not know. The host treats it as an unfinished
-/// operation and retries it, which is safe because every operation of the plugin is idempotent. The
-/// message names the kind of failure and, where it helps, the command and a number. It never holds a
-/// response text, a credential or data of a contact, because OpenSRS texts can echo what was sent.
+/// A call to OpenSRS whose outcome the plugin does not know. The host treats it as an unfinished operation and retries
+/// it, which is safe because the operations of the plugin read what OpenSRS holds before they act. The message names
+/// the kind of failure and, where it helps, the command and a number. It never holds a response text, a credential or
+/// data of a contact, because OpenSRS texts can echo what was sent.
 /// </summary>
 internal sealed class OpenSrsApiException : Exception
 {
@@ -39,11 +40,11 @@ internal sealed class OpenSrsApiException : Exception
     /// <summary>Builds the failure of an answer with an HTTP status other than 200.</summary>
     /// <param name="status">The HTTP status.</param>
     /// <returns>The exception to throw.</returns>
-    public static OpenSrsApiException HttpStatus(int status)
+    public static OpenSrsApiException HttpStatus(HttpStatusCode status)
     {
         return new OpenSrsApiException(
             OpenSrsApiFailure.HttpStatus,
-            $"OpenSRS answered with HTTP status {status}.",
+            $"OpenSRS answered with HTTP status {(int)status}.",
             null);
     }
 

@@ -11,9 +11,9 @@ using Microsoft.Extensions.Logging;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Infrastructure;
 
 /// <summary>
-/// Sends commands to OpenSRS on the client of the host's transport and reads the answers. It never repeats
-/// a request, because the transport does not and the plugin decides about a retry through the idempotency
-/// of its operations. It knows nothing of domains: it signs, sends, bounds the answer and parses it.
+/// Sends commands to OpenSRS on the client of the host's transport and reads the answers. It never repeats a request,
+/// because the transport does not and the plugin decides about a retry through the idempotency of its operations. It
+/// knows nothing of domains: it signs, sends, bounds the answer and parses it.
 /// </summary>
 internal sealed class OpenSrsApiClient : IOpenSrsApi
 {
@@ -68,7 +68,7 @@ internal sealed class OpenSrsApiClient : IOpenSrsApi
             using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
             if (response.StatusCode != HttpStatusCode.OK)
             {
-                throw OpenSrsApiException.HttpStatus((int)response.StatusCode);
+                throw OpenSrsApiException.HttpStatus(response.StatusCode);
             }
 
             text = await ReadBoundedAsync(response.Content, ct);

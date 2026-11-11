@@ -3,6 +3,7 @@ using Hostpanel.Sdk.Plugins.Registrar;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support.Enums;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Application;
 
@@ -26,8 +27,8 @@ public sealed class OpenSrsRegisterTests
     }
 
     /// <summary>
-    /// A registration is sent with the period, the flags, the nameservers and
-    /// a generated profile, and the new domain is reported with its expiry.
+    /// A registration is sent with the period, the flags, the nameservers and a generated profile, and the new domain
+    /// is reported with its expiry.
     /// </summary>
     [Fact]
     public async Task Register_FreeName_RegistersAndReportsTheExpiry()
@@ -57,9 +58,10 @@ public sealed class OpenSrsRegisterTests
         await harness.Plugin.RegisterAsync(Context("one.example"), CancellationToken.None);
         await harness.Plugin.RegisterAsync(Context("two.example"), CancellationToken.None);
 
-        var passwords = harness.Server.Requests.Where(
-            request => request.Action == "SW_REGISTER").Select(
-                request => request.Attributes.Text("reg_password")).ToList();
+        var passwords = harness.Server.Requests
+            .Where(request => request.Action == "SW_REGISTER")
+            .Select(request => request.Attributes.Text("reg_password"))
+            .ToList();
         Assert.Equal(2, passwords.Distinct().Count());
     }
 
@@ -160,8 +162,42 @@ public sealed class OpenSrsRegisterTests
     }
 
     /// <summary>
-    /// An order accepted for an asynchronous registry asks to be
-    /// polled, and a repeat finds that order instead of ordering again.
+    /// An order that OpenSRS put in its pending queue does not take the name, so the lookup of a retry still says
+    /// available. The retry finds the queued order in the list of orders and does not queue a second one.
+    /// </summary>
+    [Fact]
+    public async Task Register_RepeatAfterForcedPending_FindsTheQueuedOrder()
+    {
+        var harness = new OpenSrsHarness(new FakeOpenSrsServer());
+        harness.Server.RegisterMode = FakeRegisterMode.ForcedPending;
+        await Assert.ThrowsAsync<OpenSrsApiException>(
+            () => harness.Plugin.RegisterAsync(Context(), CancellationToken.None));
+
+        var repeat = await harness.Plugin.RegisterAsync(Context(), CancellationToken.None);
+
+        Assert.Equal(PanelOperationOutcome.AlreadyApplied, repeat.Outcome);
+        Assert.True(repeat.Value?.RequiresPolling);
+        Assert.Equal(1, harness.Server.Count("SW_REGISTER"));
+    }
+
+    /// <summary>
+    /// A pending order of another kind for the name, a renewal for example, is not an earlier attempt to register it.
+    /// </summary>
+    [Fact]
+    public async Task Register_PendingOrderOfAnotherKind_StillOrders()
+    {
+        var harness = new OpenSrsHarness(new FakeOpenSrsServer());
+        harness.Server.Orders["new.example"] = [new FakeOrder("renew", "pending", false)];
+
+        var result = await harness.Plugin.RegisterAsync(Context(), CancellationToken.None);
+
+        Assert.Equal(PanelOperationOutcome.Succeeded, result.Outcome);
+        Assert.Equal(1, harness.Server.Count("SW_REGISTER"));
+    }
+
+    /// <summary>
+    /// An order accepted for an asynchronous registry asks to be polled, and a repeat finds that order instead of
+    /// ordering again.
     /// </summary>
     [Fact]
     public async Task Register_AsynchronousRegistry_AsksToBePolledAndARepeatFindsIt()
@@ -189,7 +225,8 @@ public sealed class OpenSrsRegisterTests
     {
         var harness = new OpenSrsHarness(new FakeOpenSrsServer());
         harness.Server.Override = request => request.Action == "SW_REGISTER"
-            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, null)) : null;
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, null))
+            : null;
 
         await Assert.ThrowsAsync<OpenSrsApiException>(
             () => harness.Plugin.RegisterAsync(Context(), CancellationToken.None));

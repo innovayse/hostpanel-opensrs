@@ -7,13 +7,14 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 internal static class OpenSrsConnections
 {
     /// <summary>
-    /// Builds the connection. The address is the one the admin saved, or the live API, or the test API when the account
-    /// asks for the sandbox. A sandbox account never reaches the live host, even when the saved address names it.
+    /// Builds the connection. With no saved address the account reaches the live API, or the test API when it asks for
+    /// the sandbox. A saved address is used only when it names an OpenSRS host, and a sandbox account never reaches the
+    /// live host, even when the saved address names it.
     /// </summary>
     /// <param name="account">The account of the call.</param>
     /// <returns>
-    /// The connection, or <see langword="null"/> when the account has no
-    /// user name or key or an address that is not an absolute https address.
+    /// The connection, or <see langword="null"/> when the account has no user name or key, or a saved address that is
+    /// not an https address of an OpenSRS host the account may use.
     /// </returns>
     public static OpenSrsConnection? From(RegistrarConnection account)
     {
@@ -39,12 +40,8 @@ internal static class OpenSrsConnections
         }
 
         if (!Uri.TryCreate(account.ApiUrl.Trim(), UriKind.Absolute, out var custom)
-            || custom.Scheme != Uri.UriSchemeHttps)
-        {
-            return null;
-        }
-
-        if (account.TestMode && string.Equals(custom.Host, OpenSrsHosts.Live.Host, StringComparison.OrdinalIgnoreCase))
+            || custom.Scheme != Uri.UriSchemeHttps
+            || !OpenSrsHosts.Serves(custom, account.TestMode))
         {
             return null;
         }

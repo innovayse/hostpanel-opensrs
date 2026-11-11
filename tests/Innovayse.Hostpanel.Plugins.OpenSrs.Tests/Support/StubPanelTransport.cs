@@ -17,13 +17,9 @@ internal sealed class StubPanelTransport : IPanelTransport
         _handler = handler;
     }
 
-    /// <summary>Gets how many clients the plugin asked for.</summary>
-    public int ClientsCreated { get; private set; }
-
     /// <inheritdoc/>
     public HttpClient CreateClient()
     {
-        ClientsCreated++;
         return new HttpClient(_handler, disposeHandler: false);
     }
 }

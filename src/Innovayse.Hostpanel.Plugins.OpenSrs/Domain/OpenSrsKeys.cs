@@ -135,9 +135,6 @@ internal static class OpenSrsKeys
     /// <summary>The phone number of a contact.</summary>
     public const string Phone = "phone";
 
-    /// <summary>The fax number of a contact.</summary>
-    public const string Fax = "fax";
-
     /// <summary>The e-mail address of a contact.</summary>
     public const string Email = "email";
 

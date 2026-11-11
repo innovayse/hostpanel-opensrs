@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security;
 using System.Xml.Linq;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
@@ -57,10 +58,8 @@ internal static class FakeXml
             case OpenSrsList list:
                 return "<dt_array>"
                     + string.Concat(
-                        list.Items.Select(
-                            (item, index) => Item(
-                                index.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                                item))) + "</dt_array>";
+                        list.Items.Select((item, index) => Item(index.ToString(CultureInfo.InvariantCulture), item)))
+                    + "</dt_array>";
             case OpenSrsScalar scalar:
                 return SecurityElement.Escape(scalar.Text) ?? string.Empty;
             default:

@@ -7,6 +7,9 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Infrastructure;
 /// <summary>Reading the documents OpenSRS answers with, and refusing everything that is not one.</summary>
 public sealed class OpenSrsXmlReaderTests
 {
+    /// <summary>The items of a successful answer.</summary>
+    private const string Success = "<item key=\"is_success\">1</item><item key=\"response_code\">200</item>";
+
     /// <summary>The envelope of a minimal answer, to which a test adds items.</summary>
     /// <param name="items">The items of the top level associative array.</param>
     /// <returns>The document body, without a prolog.</returns>
@@ -15,9 +18,6 @@ public sealed class OpenSrsXmlReaderTests
         return "<OPS_envelope><header><version>0.9</version></header><body><data_block><dt_assoc>" + items
             + "</dt_assoc></data_block></body></OPS_envelope>";
     }
-
-    /// <summary>The items of a successful answer.</summary>
-    private const string Success = "<item key=\"is_success\">1</item><item key=\"response_code\">200</item>";
 
     /// <summary>
     /// An answer with each of the three forms of the OpenSRS document type declaration, or none, is read.

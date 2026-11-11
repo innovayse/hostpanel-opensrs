@@ -1,15 +1,18 @@
 using System.Reflection;
+using System.Reflection.Emit;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Application;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Infrastructure.Xml;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Architecture;
 
 /// <summary>
-/// Pins the layer rules of the plugin: Domain depends on nothing of ours, Application
-/// depends on Domain and its own ports, and only Infrastructure knows the outside world. The
-/// one exception is the entry point, which composes the layers. The check reads the
-/// signatures and local variables of every member through reflection, private ones included.
+/// Pins the layer rules of the plugin: Domain depends on nothing of ours, Application depends on Domain and its own
+/// ports, and only Infrastructure knows the outside world. The one exception is the entry point, which composes the
+/// layers. The check reads the signatures and local variables of every member through reflection, private ones
+/// included, and the types that the instructions of every body name: a call, a field access or a new object.
 /// </summary>
-public class LayerDependencyTests
+public sealed class LayerDependencyTests
 {
     /// <summary>The root namespace of the plugin.</summary>
     private const string Root = "Innovayse.Hostpanel.Plugins.OpenSrs";
@@ -19,8 +22,17 @@ public class LayerDependencyTests
         BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static
         | BindingFlags.DeclaredOnly;
 
+    /// <summary>The first byte of the two byte instructions.</summary>
+    private const byte TwoByteOpCodePrefix = 0xFE;
+
     /// <summary>The plugin assembly.</summary>
     private static readonly Assembly PluginAssembly = typeof(OpenSrsRegistrarPlugin).Assembly;
+
+    /// <summary>The instructions of the runtime by their value, to read the body of a member.</summary>
+    private static readonly Dictionary<short, OpCode> OpCodesByValue = typeof(OpCodes)
+        .GetFields(BindingFlags.Public | BindingFlags.Static)
+        .Select(field => (OpCode)field.GetValue(null)!)
+        .ToDictionary(code => code.Value);
 
     /// <summary>Domain rules and value types never reach the other layers.</summary>
     [Fact]
@@ -92,6 +104,19 @@ public class LayerDependencyTests
         Assert.Empty(stray);
     }
 
+    /// <summary>
+    /// A member that calls into a forbidden layer without a signature, a field or a local that names it is found: the
+    /// scan reads the instructions of the body too.
+    /// </summary>
+    [Fact]
+    public void Offences_CallWithoutAnyLocalOrSignature_IsFoundThroughTheInstructions()
+    {
+        var offences = Offences([typeof(InfrastructureCaller)], Root + ".Infrastructure");
+
+        var expected = $"{typeof(InfrastructureCaller).FullName} references {typeof(OpenSrsSignature).FullName}";
+        Assert.Equal(new[] { expected }, offences);
+    }
+
     /// <summary>Lists the types of one layer, nested and compiler generated ones included.</summary>
     /// <param name="layer">The layer folder.</param>
     /// <returns>The types.</returns>
@@ -154,8 +179,8 @@ public class LayerDependencyTests
     }
 
     /// <summary>
-    /// Collects the types a type mentions: base type, interfaces,
-    /// fields, properties, method and constructor signatures and locals.
+    /// Collects the types a type mentions: base type, interfaces, fields, properties, method and constructor
+    /// signatures, locals, and the types the instructions of every body name.
     /// </summary>
     /// <param name="type">The type.</param>
     /// <returns>The mentioned types, generic arguments and element types unwrapped.</returns>
@@ -174,24 +199,119 @@ public class LayerDependencyTests
         {
             found.Add(method.ReturnType);
             found.AddRange(method.GetParameters().Select(p => p.ParameterType));
-            found.AddRange(LocalsOf(method));
+            found.AddRange(BodyTypesOf(method));
         }
 
         foreach (var constructor in type.GetConstructors(AllMembers))
         {
             found.AddRange(constructor.GetParameters().Select(p => p.ParameterType));
-            found.AddRange(LocalsOf(constructor));
+            found.AddRange(BodyTypesOf(constructor));
         }
 
         return found.SelectMany(Unwrap);
     }
 
-    /// <summary>Reads the types of a member's local variables.</summary>
+    /// <summary>Reads the types a body mentions: its locals and the types its instructions name.</summary>
     /// <param name="member">The method or constructor.</param>
-    /// <returns>The local variable types; empty for a member without a body.</returns>
-    private static IEnumerable<Type> LocalsOf(MethodBase member)
+    /// <returns>The types; empty for a member without a body.</returns>
+    private static IEnumerable<Type> BodyTypesOf(MethodBase member)
     {
-        return member.GetMethodBody()?.LocalVariables.Select(l => l.LocalType) ?? [];
+        var body = member.GetMethodBody();
+        if (body is null)
+        {
+            return [];
+        }
+
+        var locals = body.LocalVariables.Select(l => l.LocalType);
+        return locals.Concat(InstructionTypesOf(member, body.GetILAsByteArray()!));
+    }
+
+    /// <summary>
+    /// Reads the instructions of a body and collects the types behind the tokens they name: the declaring type, the
+    /// result and the parameters of a called method or constructor, the type of a field, and a type itself.
+    /// </summary>
+    /// <param name="member">The method or constructor the body belongs to.</param>
+    /// <param name="il">The instructions of the body.</param>
+    /// <returns>The types the tokens name.</returns>
+    private static List<Type> InstructionTypesOf(MethodBase member, byte[] il)
+    {
+        var found = new List<Type>();
+        var typeArguments = member.DeclaringType is { IsGenericType: true } declaring
+            ? declaring.GetGenericArguments()
+            : null;
+        var methodArguments = member.IsGenericMethod ? member.GetGenericArguments() : null;
+        var position = 0;
+        while (position < il.Length)
+        {
+            var code = OpCodesByValue[ReadOpCodeValue(il, ref position)];
+            switch (code.OperandType)
+            {
+                case OperandType.InlineMethod:
+                case OperandType.InlineField:
+                case OperandType.InlineType:
+                case OperandType.InlineTok:
+                    var token = BitConverter.ToInt32(il, position);
+                    found.AddRange(TypesOf(member.Module.ResolveMember(token, typeArguments, methodArguments)));
+                    position += sizeof(int);
+                    break;
+                case OperandType.InlineSwitch:
+                    position += sizeof(int) + (BitConverter.ToInt32(il, position) * sizeof(int));
+                    break;
+                default:
+                    position += OperandSize(code.OperandType);
+                    break;
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>Reads the value of the instruction at a position, and moves the position past it.</summary>
+    /// <param name="il">The instructions of the body.</param>
+    /// <param name="position">Where the instruction starts; on return, where its operand starts.</param>
+    /// <returns>The value of the instruction, as <see cref="OpCode.Value"/> holds it.</returns>
+    private static short ReadOpCodeValue(byte[] il, ref int position)
+    {
+        var first = il[position++];
+        return first == TwoByteOpCodePrefix
+            ? (short)((TwoByteOpCodePrefix << 8) | il[position++])
+            : first;
+    }
+
+    /// <summary>Gives the size of an operand that is neither a token nor a switch table.</summary>
+    /// <param name="operandType">The kind of operand.</param>
+    /// <returns>The size in bytes.</returns>
+    private static int OperandSize(OperandType operandType)
+    {
+        return operandType switch
+        {
+            OperandType.InlineNone => 0,
+            OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar => sizeof(byte),
+            OperandType.InlineVar => sizeof(short),
+            OperandType.InlineI8 or OperandType.InlineR => sizeof(long),
+            _ => sizeof(int),
+        };
+    }
+
+    /// <summary>Lists the types a member, a field or a type named by a token stands for.</summary>
+    /// <param name="resolved">What the token resolved to, or <see langword="null"/> when it resolved to nothing.</param>
+    /// <returns>The types the thing is made of.</returns>
+    private static IEnumerable<Type> TypesOf(MemberInfo? resolved)
+    {
+        switch (resolved)
+        {
+            case Type type:
+                return [type];
+            case FieldInfo field:
+                return [field.DeclaringType!, field.FieldType];
+            case ConstructorInfo constructor:
+                return constructor.GetParameters().Select(p => p.ParameterType).Append(constructor.DeclaringType!);
+            case MethodInfo method:
+                return method.GetParameters().Select(p => p.ParameterType).Append(method.ReturnType)
+                    .Append(method.DeclaringType!);
+            default:
+                return [];
+        }
     }
 
     /// <summary>Unwraps arrays, references and generic arguments down to the types they mention.</summary>

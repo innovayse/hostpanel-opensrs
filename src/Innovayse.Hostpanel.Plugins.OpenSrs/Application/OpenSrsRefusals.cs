@@ -5,9 +5,9 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 
 /// <summary>
-/// Chooses the reason of a refusal from the response code and the kind of command. Only codes the
-/// response code list gives a clear meaning are mapped; every other code is left to the caller,
-/// who throws. The text of the answer is never read, because it can echo what the caller sent.
+/// Chooses the reason of a refusal from the response code and the kind of command. Only codes the response code list
+/// gives a clear meaning are mapped; every other code is left to the caller, who throws. The text of the answer is
+/// never read, because it can echo what the caller sent.
 /// </summary>
 internal static class OpenSrsRefusals
 {
@@ -15,8 +15,7 @@ internal static class OpenSrsRefusals
     /// <param name="scope">The kind of command that was refused.</param>
     /// <param name="reply">The answer.</param>
     /// <returns>
-    /// The reason, or <see langword="null"/> when the answer is
-    /// a success or the code has no clear meaning for the scope.
+    /// The reason, or <see langword="null"/> for a success and for a code without a clear meaning in the scope.
     /// </returns>
     public static RegistrarRefusalReason? For(OpenSrsRefusalScope scope, OpenSrsReply reply)
     {
@@ -30,13 +29,12 @@ internal static class OpenSrsRefusals
             OpenSrsRefusalScope.Register => Register(reply),
             OpenSrsRefusalScope.Transfer => Transfer(reply),
             OpenSrsRefusalScope.Renew => Renew(reply),
-            OpenSrsRefusalScope.Contact => reply.IsAnyOf(
-                OpenSrsResponseCode.ContactRejected,
-                OpenSrsResponseCode.InvalidData,
-                OpenSrsResponseCode.ContactFormatInvalid,
-                OpenSrsResponseCode.ContactCreationFailed) ? RegistrarRefusalReason.ContactInvalid : null,
+            OpenSrsRefusalScope.Contact => reply.Is(OpenSrsResponseCode.InvalidData) || ContactCodes(reply)
+                ? RegistrarRefusalReason.ContactInvalid
+                : null,
             OpenSrsRefusalScope.Nameservers => reply.Is(OpenSrsResponseCode.InvalidData)
-                ? RegistrarRefusalReason.NameserverInvalid : null,
+                ? RegistrarRefusalReason.NameserverInvalid
+                : null,
             _ => throw new ArgumentOutOfRangeException(nameof(scope), scope, "Not a scope of the plugin."),
         };
     }
@@ -97,8 +95,7 @@ internal static class OpenSrsRefusals
             return RegistrarRefusalReason.InsufficientFunds;
         }
 
-        return reply.IsAnyOf(OpenSrsResponseCode.ObjectMissing, OpenSrsResponseCode.TldNotServiced)
-            ? RegistrarRefusalReason.TldNotSupported : null;
+        return reply.Is(OpenSrsResponseCode.TldNotServiced) ? RegistrarRefusalReason.TldNotSupported : null;
     }
 
     /// <summary>Tells whether the code says the contact of an order was rejected.</summary>

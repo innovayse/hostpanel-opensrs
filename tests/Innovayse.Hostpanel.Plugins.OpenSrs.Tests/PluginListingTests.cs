@@ -4,10 +4,9 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests;
 
 /// <summary>
-/// What the marketplace shows for the plugin: the tags in <c>plugin.json</c> and the images
-/// in the <c>screenshots</c> folder that ships in the package. The marketplace refuses a
-/// package whose tags or images break its rules, and the listing of this plugin is built at
-/// one size, so these tests fail first, in this repository, instead of at publish time.
+/// What the marketplace shows for the plugin: the tags in <c>plugin.json</c> and the images in the <c>screenshots</c>
+/// folder that ships in the package. The marketplace refuses a package whose tags or images break its rules, and the
+/// listing of this plugin is built at one size, so these tests fail first, here, instead of at publish time.
 /// </summary>
 public sealed partial class PluginListingTests
 {
@@ -52,22 +51,22 @@ public sealed partial class PluginListingTests
 
     /// <summary>The manifest lists one to ten tags, each well formed, none twice.</summary>
     [Fact]
-    public void Manifest_ListsWellFormedTags()
+    public void Manifest_Tags_AreWellFormed()
     {
         var tags = ReadTags();
 
         Assert.NotEmpty(tags);
-        Assert.True(tags.Count <= MaxTags, "A manifest lists at most 10 tags.");
+        Assert.True(tags.Count <= MaxTags, $"A manifest lists at most {MaxTags} tags.");
         Assert.Equal(tags.Count, tags.Distinct().Count());
         Assert.All(tags, tag => Assert.Matches(TagPattern(), tag));
     }
 
     /// <summary>
-    /// The cover is a real WebP image of exactly 1600 by 1000 pixels
-    /// inside the size limit, in the folder that ships in the package.
+    /// The cover is a real WebP image of exactly 1600 by 1000 pixels inside the size limit, in the folder that ships in
+    /// the package.
     /// </summary>
     [Fact]
-    public void Cover_IsA1600By1000WebpWithinTheSizeLimit()
+    public void Cover_File_IsA1600By1000WebpWithinTheSizeLimit()
     {
         var bytes = File.ReadAllBytes(Path.Combine(RepositoryFiles.Root(), "screenshots", CoverFile));
         var size = RepositoryFiles.WebpSize(bytes);
@@ -77,11 +76,11 @@ public sealed partial class PluginListingTests
     }
 
     /// <summary>
-    /// Every image of the listing is a real WebP of exactly 1600 by 1000 pixels inside
-    /// the size limit, and each has its editable SVG source in the design folder.
+    /// Every image of the listing is a real WebP of exactly 1600 by 1000 pixels inside the size limit, and each has its
+    /// editable SVG source in the design folder.
     /// </summary>
     [Fact]
-    public void Screenshots_Are1600By1000AndHaveSources()
+    public void Screenshots_Files_Are1600By1000AndHaveSources()
     {
         var files = Directory.GetFiles(Path.Combine(RepositoryFiles.Root(), "screenshots"), "*.webp");
 
@@ -103,7 +102,7 @@ public sealed partial class PluginListingTests
     /// Every source in the design folder is an SVG that draws the image it is named for at the listing size.
     /// </summary>
     [Fact]
-    public void DesignSources_AreSvgsAtTheListingSize()
+    public void DesignSources_Files_AreSvgsAtTheListingSize()
     {
         var sources = Directory.GetFiles(Path.Combine(RepositoryFiles.Root(), "design"), "*.svg");
 

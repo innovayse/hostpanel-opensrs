@@ -24,7 +24,8 @@ internal static class OpenSrsReplyReader
     {
         if (!reply.IsSuccess)
         {
-            return reply.Is(OpenSrsResponseCode.TldNotServiced) ? OpenSrsLookupOutcome.NotServiced
+            return reply.Is(OpenSrsResponseCode.TldNotServiced)
+                ? OpenSrsLookupOutcome.NotServiced
                 : OpenSrsLookupOutcome.Undecided;
         }
 
@@ -40,7 +41,8 @@ internal static class OpenSrsReplyReader
             return OpenSrsLookupOutcome.Taken;
         }
 
-        return reply.Is(OpenSrsResponseCode.WaitingRegistration) ? OpenSrsLookupOutcome.WaitingRegistration
+        return reply.Is(OpenSrsResponseCode.WaitingRegistration)
+            ? OpenSrsLookupOutcome.WaitingRegistration
             : OpenSrsLookupOutcome.Undecided;
     }
 
@@ -67,7 +69,8 @@ internal static class OpenSrsReplyReader
 
         if (reply.Is(OpenSrsResponseCode.Success))
         {
-            return reply.Attributes.Text(OpenSrsKeys.AsyncReason) is null ? OpenSrsRegistrationOutcome.Completed
+            return reply.Attributes.Text(OpenSrsKeys.AsyncReason) is null
+                ? OpenSrsRegistrationOutcome.Completed
                 : OpenSrsRegistrationOutcome.Pending;
         }
 
@@ -77,8 +80,8 @@ internal static class OpenSrsReplyReader
     /// <summary>Reads whether WHOIS privacy is on, or is being switched on.</summary>
     /// <param name="reply">The answer to a WHOIS privacy query.</param>
     /// <returns>
-    /// <see langword="true"/> for enabled or enabling, <see langword="false"/> for disabled or
-    /// disabling and <see langword="null"/> when the answer is not a success or says something else.
+    /// <see langword="true"/> for enabled or enabling, <see langword="false"/> for disabled or disabling and
+    /// <see langword="null"/> when the answer is not a success or says something else.
     /// </returns>
     public static bool? PrivacyEnabled(OpenSrsReply reply)
     {
@@ -95,26 +98,41 @@ internal static class OpenSrsReplyReader
         };
     }
 
-    /// <summary>Reads whether the orders of a domain include one that still waits.</summary>
+    /// <summary>Reads whether the orders of a domain include one of the given kinds that still waits.</summary>
     /// <param name="reply">The answer to the list of orders.</param>
+    /// <param name="name">The domain the orders were asked for; an order of another domain does not count.</param>
+    /// <param name="types">The kinds of order that count, as OpenSRS names them.</param>
     /// <returns>
-    /// <see langword="true"/> when an order waits, <see langword="false"/> when
-    /// none does and <see langword="null"/> when the answer is not a success.
+    /// <see langword="true"/> when an order of one of the kinds waits for the domain, <see langword="false"/> when none
+    /// does and <see langword="null"/> when the answer is not a success or a waiting order does not say its kind or its
+    /// domain, so the plugin cannot tell whether it is the one asked about.
     /// </returns>
-    public static bool? HasPendingOrder(OpenSrsReply reply)
+    public static bool? HasPendingOrder(OpenSrsReply reply, OpenSrsDomainName name, IReadOnlyCollection<string> types)
     {
         if (!reply.IsOk)
         {
             return null;
         }
 
-        var orders = reply.Attributes.List(OpenSrsKeys.Orders);
-        if (orders is null)
+        var unreadable = false;
+        var orders = reply.Attributes.List(OpenSrsKeys.Orders)?.Items.OfType<OpenSrsAssoc>() ?? [];
+        foreach (var order in orders)
         {
-            return false;
+            if (order.Text(OpenSrsKeys.Status) is not { } status || !PendingOrderStatuses.Contains(status))
+            {
+                continue;
+            }
+
+            if (order.Text(OpenSrsKeys.Type) is not { } type || order.Text(OpenSrsKeys.Domain) is not { } domain)
+            {
+                unreadable = true;
+            }
+            else if (types.Contains(type) && string.Equals(domain, name.Value, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
         }
 
-        return orders.Items.OfType<OpenSrsAssoc>().Any(
-            order => order.Text(OpenSrsKeys.Status) is { } status && PendingOrderStatuses.Contains(status));
+        return unreadable ? null : false;
     }
 }

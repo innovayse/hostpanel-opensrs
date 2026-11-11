@@ -5,11 +5,11 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests;
 
 /// <summary>
-/// What a release must carry so the marketplace can show it completely: the optional manifest members
-/// that state the host range, the permissions, the licence and the documentation and support links, and
-/// a <c>CHANGELOG.md</c> section for the version, because the changelog ships inside the signed package
-/// and the marketplace takes the release notes of the uploaded version from it. The marketplace refuses
-/// a version without notes, so these tests fail first, in this repository, instead of at publish time.
+/// What a release must carry so the marketplace can show it completely: the optional manifest members that state the
+/// host range, the permissions, the licence and the documentation and support links, and a <c>CHANGELOG.md</c> section
+/// for the version, because the changelog ships inside the signed package and the marketplace takes the release notes
+/// of the uploaded version from it. The marketplace refuses a version without notes, so these tests fail first, in this
+/// repository, instead of at publish time.
 /// </summary>
 public sealed class ReleaseMetadataTests
 {
@@ -49,22 +49,23 @@ public sealed class ReleaseMetadataTests
 
     /// <summary>The manifest names a licence that agrees with the LICENSE file of the repository.</summary>
     [Fact]
-    public void Manifest_NamesTheLicenceOfTheLicenceFile()
+    public void Manifest_License_IsTheOneOfTheLicenceFile()
     {
         using var manifest = RepositoryFiles.ManifestJson();
         var licence = File.ReadAllText(Path.Combine(RepositoryFiles.Root(), "LICENSE"));
-        var expected = licence.Contains("GNU AFFERO GENERAL PUBLIC LICENSE", StringComparison.Ordinal) ? "AGPL-3.0"
+        var expected = licence.Contains("GNU AFFERO GENERAL PUBLIC LICENSE", StringComparison.Ordinal)
+            ? "AGPL-3.0"
             : "Proprietary";
 
         Assert.Equal(expected, Text(manifest, "license"));
     }
 
     /// <summary>
-    /// The host range starts at a strict version, and an upper bound,
-    /// when there is one, is a strict version that is not below it.
+    /// The host range starts at a strict version, and an upper bound, when there is one, is a strict version that is
+    /// not below it.
     /// </summary>
     [Fact]
-    public void Manifest_DeclaresAStrictHostVersionRange()
+    public void Manifest_HostRange_IsStrict()
     {
         using var manifest = RepositoryFiles.ManifestJson();
         var minimum = Text(manifest, "minHostVersion");
@@ -85,7 +86,7 @@ public sealed class ReleaseMetadataTests
     /// The manifest states its permissions: the list is present and holds only names the marketplace knows.
     /// </summary>
     [Fact]
-    public void Manifest_DeclaresItsPermissions()
+    public void Manifest_Permissions_AreDeclaredAndKnown()
     {
         using var manifest = RepositoryFiles.ManifestJson();
 
@@ -101,7 +102,7 @@ public sealed class ReleaseMetadataTests
 
     /// <summary>The documentation link is https and the support link is https or mailto.</summary>
     [Fact]
-    public void Manifest_LinksToDocumentationAndSupport()
+    public void Manifest_Links_PointToDocumentationAndSupport()
     {
         using var manifest = RepositoryFiles.ManifestJson();
         var documentation = Text(manifest, "documentationUrl");
@@ -117,17 +118,17 @@ public sealed class ReleaseMetadataTests
     }
 
     /// <summary>
-    /// The changelog has a section for the version being released,
-    /// long enough for the marketplace to accept it as release notes.
+    /// The changelog has a section for the version being released, long enough for the marketplace to accept it as
+    /// release notes.
     /// </summary>
     [Fact]
-    public void Changelog_HasReleaseNotesForTheVersion()
+    public void Changelog_VersionSection_HasReleaseNotes()
     {
         using var manifest = RepositoryFiles.ManifestJson();
         var lines = ReadChangelogLines();
 
-        // A manifest that keeps a placeholder version (the release workflow
-        // fills it from the tag) is checked against the newest section.
+        // A manifest that keeps a placeholder version (the release workflow fills it from the tag) is checked against
+        // the newest section.
         var version = Text(manifest, "version");
         if (version is null or "0.0.0")
         {

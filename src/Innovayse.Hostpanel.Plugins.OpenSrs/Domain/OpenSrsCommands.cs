@@ -4,8 +4,8 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 
 /// <summary>
-/// Builds the commands the plugin sends to OpenSRS. It holds no logic
-/// of the plugin: it only names things the way OpenSRS expects.
+/// Builds the commands the plugin sends to OpenSRS. It holds no logic of the plugin: it only names things the way
+/// OpenSRS expects.
 /// </summary>
 internal static class OpenSrsCommands
 {
@@ -145,9 +145,9 @@ internal static class OpenSrsCommands
     /// <returns>The command.</returns>
     public static OpenSrsCommand SetLock(OpenSrsDomainName domain, bool locked)
     {
-        return Modify(
-            domain,
-            OpenSrsModifyData.Status).With(OpenSrsKeys.LockState, OpenSrsScalar.Flag(locked)).ToCommand();
+        return Modify(domain, OpenSrsModifyData.Status)
+            .With(OpenSrsKeys.LockState, OpenSrsScalar.Flag(locked))
+            .ToCommand();
     }
 
     /// <summary>Builds the change of the renewal flags of a domain.</summary>

@@ -9,7 +9,7 @@ manages domains through the OpenSRS reseller XML API. It is an external plugin: 
 references only the published `Hostpanel.Sdk` package and sends every request through the host's `IPanelTransport`.
 
 - Plugin id: `opensrs`, type `Registrar`, manifest version 2, capability `registrarOperations`.
-- SDK: `Hostpanel.Sdk` **3.6.0** from nuget.org, pinned in `Directory.Packages.props`. 3.6.0 is the first version with the registrar operations contract (`IRegistrarOperationsPlugin`), so this repository restores and builds only once that version is on nuget.org.
+- SDK: `Hostpanel.Sdk` **3.6.0** from nuget.org, pinned in `Directory.Packages.props`. 3.6.0 is the first version with the registrar operations contract (`IRegistrarOperationsPlugin`).
 - Target: `net8.0`.
 - License: proprietary, all rights reserved by Innovayse (see `LICENSE`).
 
@@ -22,9 +22,9 @@ finds the first attempt and answers `AlreadyApplied`.
 | Host operation | OpenSRS command | Notes |
 |---|---|---|
 | Check availability | `LOOKUP` | A taken name, a name waiting at an asynchronous registry and a registry premium name are not available. A top level domain OpenSRS does not service is refused as `TldNotSupported`. |
-| Register | `GET` (`all_info`), `LOOKUP`, `SW_REGISTER` | A domain the reseller already holds is `AlreadyApplied`. The order is carried out at once (`handle` is `process`). A new registrant profile is created for each order with a random user name and password that are never stored, logged or returned. An order accepted for an asynchronous registry asks to be polled, and a repeat finds that pending order through `GET_ORDERS_BY_DOMAIN`. An order that OpenSRS forces into its pending queue (`forced_pending`) is never reported as done: the call throws. Premium names are refused as unavailable, because the plugin cannot confirm their price. |
+| Register | `GET` (`all_info`), `LOOKUP`, `GET_ORDERS_BY_DOMAIN`, `SW_REGISTER` | A domain the reseller already holds is `AlreadyApplied`. Before it orders, the plugin looks for a pending order of the kind `new` for the name in `GET_ORDERS_BY_DOMAIN`, and answers `AlreadyApplied` and asks to be polled when it finds one. This matters because an order that OpenSRS forces into its pending queue (`forced_pending`) does not take the name: the call throws, the lookup of the retry still says available, and only the list of orders shows the order the first attempt left. The order is carried out at once (`handle` is `process`). A new registrant profile is created for each order with a random user name and password that are never stored, logged or returned. An order accepted for an asynchronous registry asks to be polled, and a repeat finds that pending order the same way. An order that is forced into the pending queue is never reported as done. Premium names are refused as unavailable, because the plugin cannot confirm their price. |
 | Transfer in | `GET`, `CHECK_TRANSFER`, `SW_REGISTER` | `CHECK_TRANSFER` runs first: a transfer under way is `AlreadyApplied`, a domain that `transferrable` says cannot be moved is refused as `TransferNotAllowed` before anything is ordered. An accepted transfer asks to be polled. |
-| Renew | `GET`, `RENEW` | Renews only when the expiry OpenSRS holds is below the expiry the host sent plus the years; otherwise `AlreadyApplied`. The renewal names the expiry year OpenSRS holds, which is the registry's own guard against a double renewal. |
+| Renew | `GET`, `RENEW` | Renews only when the expiry OpenSRS holds is below the expiry the host sent plus the years; otherwise `AlreadyApplied`. The renewal names the year of the expiry the host sent as `currentexpirationyear`, so the registry refuses a second renewal of the same year (555), which the plugin reports as `AlreadyApplied` only when the expiry it reads again agrees. **When the host sends no expiry** the plugin can only name the year it has just read, the registry has nothing to compare with, and a repeat after a lost answer renews again and charges again. A host that wants the guarantee must send the expiry it holds. |
 | Check a pending order | `GET`, `CHECK_TRANSFER`, `GET_ORDERS_BY_DOMAIN` | Active when the reseller holds the domain, still polling while a transfer or an order waits, otherwise not found. |
 | Cancel a transfer | `CHECK_TRANSFER`, `CANCEL_TRANSFER` | Only a transfer that waits for the owner can be cancelled; one that waits further is refused as `TransferNotAllowed`. |
 | Prepare an outgoing transfer | `GET` (`status`), `MODIFY` (`status`) | Unlocks the domain. A top level domain without a lock counts as prepared. |
@@ -44,7 +44,8 @@ kind of command; the text of an answer is never read, because it can echo what w
 host retries: an unlisted code, a transient code (rate limits, busy registry, timeouts), a transport failure, an HTTP status
 other than 200, a document that is not of the protocol, an answer that lacks a field the plugin needs, and a wrong key on
 any operation but the connection test. "The domain is not the reseller's" is decided only from an `all_info` answer that says
-`sponsoring_rsp` is 0, or from the codes 465, 480 or 701 on that query, never from an unknown code.
+`sponsoring_rsp` is 0, or from the codes 480 or 701 on that query, never from an unknown code. The code 465 is generic
+invalid data, so it is not taken for "not held": the call throws.
 
 ### Not implemented
 
@@ -64,7 +65,7 @@ Configured on the Integrations page after installing the plugin.
 |---|---|---|---|
 | `username` | text | yes | The reseller user name. |
 | `api_key` | secret | yes | The API key of the reseller account. Stored encrypted by the host and never logged. |
-| `api_url` | url | no | Leave empty for the OpenSRS API. Only an absolute `https` address is accepted. |
+| `api_url` | url | no | Leave empty for the OpenSRS API. Only an absolute `https` address of an OpenSRS host is accepted: the live API (`rr-n1-tor.opensrs.net`) or the test API (`horizon.opensrs.net`), so the contacts and authorization codes never go anywhere else. Any other address refuses the account as `AccessDenied`. |
 | `test_mode` | boolean | no | Sends every call to the OpenSRS test environment. A test mode account never reaches the live host, even when the saved address names it: such a call is refused as `AccessDenied`. |
 
 An account with no user name, no key or an unusable address is refused as `AccessDenied` and nothing is sent. The live API
@@ -142,11 +143,12 @@ fake that follows the same reference. Confirm it on the OpenSRS test environment
   level. The plugin sends it in `attributes` only.
 - **Response codes.** The plugin maps only the codes below, from the published list, where the meaning is clear for the kind
   of command: 440 insufficient funds; 420, 470, 599 (and 465 when changing a contact) contact rejected; 485 domain taken
-  (registration); 487 and 552 transfer not allowed; 480 renewals not supported for the top level domain; 465 invalid
-  nameserver (when changing nameservers); 555 already renewed; 701 top level domain not serviced; 410 reseller not
-  authenticated; 220 nothing to do. The renewal page lists "domain already renewed" as 465 while the code list says 555; only
+  (registration); 487 and 552 transfer not allowed; 465 invalid nameserver (when changing nameservers); 555 already
+  renewed; 701 top level domain not serviced; 410 reseller not authenticated; 220 nothing to do. The code 480 is not
+  mapped on a renewal, because a renewal runs only after the domain was found. A wrong authorization code on a transfer
+  has no code in the published list, so there is no `EppCodeInvalid` refusal: such an answer throws. The renewal page lists "domain already renewed" as 465 while the code list says 555; only
   555 is trusted. A wrong guess here turns a refusal into a thrown exception, never into a false success.
-- **A domain that is not the reseller's** answers `all_info` with `sponsoring_rsp` 0, or one of the codes 465, 480 or 701.
+- **A domain that is not the reseller's** answers `all_info` with `sponsoring_rsp` 0, or one of the codes 480 or 701.
 - **Times.** OpenSRS does not state the time zone of `expiredate`; it is read as UTC. The renewal check compares dates the
   plugin itself read, so a constant offset does not break it.
 - **Contacts.** Phone numbers, countries and states are passed on as the host stores them; OpenSRS judges the formats
@@ -155,7 +157,9 @@ fake that follows the same reference. Confirm it on the OpenSRS test environment
 - **Registrant profiles.** Each registration and transfer sends a random `reg_username` and `reg_password` (20 characters of
   letters and digits for the password) and uses the reseller's own technical contact (`custom_tech_contact` 0).
 - **Orders.** A pending order is recognized by the statuses `pending`, `waiting`, `pending_fax` and `ca_owner_approval` in
-  `GET_ORDERS_BY_DOMAIN`; a registration answered with 250 or with `async_reason` is treated as pending.
+  `GET_ORDERS_BY_DOMAIN`, and counts only when its `type` is `new` (a registration) or `transfer`, and its `domain` is the
+  domain asked about. A waiting order that lacks either item cannot be told from the one asked about, so the call throws.
+  A registration answered with 250 or with `async_reason` is treated as pending.
 - **Settings.** The setting keys `username`, `api_key`, `api_url` and `test_mode` are mapped by the host to the account name,
   the key, the address and the test mode of `RegistrarConnection`. The mapping lives in the host and was not available while
   this plugin was written. The `ClientIp` member is not used: OpenSRS takes no address in the request.

@@ -32,7 +32,7 @@ public sealed class PluginManifestTests
 
     /// <summary>The manifest declares version 2, a registrar plugin, and the id the plugin class carries.</summary>
     [Fact]
-    public void Manifest_DeclaresAV2RegistrarPlugin()
+    public void Manifest_Read_DeclaresAV2RegistrarPlugin()
     {
         var manifest = Load();
 
@@ -48,7 +48,7 @@ public sealed class PluginManifestTests
     /// The capabilities are exactly the interfaces the class implements: the operations, and none of the optional ones.
     /// </summary>
     [Fact]
-    public void Manifest_CapabilitiesAgreeWithTheInterfacesTheClassImplements()
+    public void Manifest_Capabilities_AgreeWithTheInterfacesTheClassImplements()
     {
         var type = typeof(OpenSrsRegistrarPlugin);
         var implemented = new List<string>();
@@ -79,7 +79,7 @@ public sealed class PluginManifestTests
 
     /// <summary>The plugin compiles against the SDK major the host requires.</summary>
     [Fact]
-    public void Plugin_IsBuiltAgainstSdkThree()
+    public void Plugin_Assembly_IsBuiltAgainstSdkThree()
     {
         var sdk = typeof(
             OpenSrsRegistrarPlugin).Assembly.GetReferencedAssemblies().Single(name => name.Name == "Hostpanel.Sdk");
@@ -89,7 +89,7 @@ public sealed class PluginManifestTests
 
     /// <summary>The entry point names the plugin class, and that class is a registrar plugin.</summary>
     [Fact]
-    public void Manifest_EntryPointIsTheRegistrarPlugin()
+    public void Manifest_EntryPoint_IsTheRegistrarPlugin()
     {
         var type = typeof(OpenSrsRegistrarPlugin).Assembly.GetType(Load().EntryPoint);
 
@@ -99,7 +99,7 @@ public sealed class PluginManifestTests
 
     /// <summary>The manifest version equals the assembly version, so a release cannot ship a stale manifest.</summary>
     [Fact]
-    public void Manifest_VersionMatchesTheAssembly()
+    public void Manifest_Version_MatchesTheAssembly()
     {
         var assemblyVersion = typeof(OpenSrsRegistrarPlugin).Assembly.GetName().Version
             ?? throw new InvalidOperationException("The assembly has no version.");
@@ -110,11 +110,11 @@ public sealed class PluginManifestTests
     }
 
     /// <summary>
-    /// The settings are typed: the key is a secret, the address is a URL,
-    /// the test mode is a boolean, and the two credentials are required.
+    /// The settings are typed: the key is a secret, the address is a URL, the test mode is a boolean, and the two
+    /// credentials are required.
     /// </summary>
     [Fact]
-    public void Manifest_DeclaresTypedSettings()
+    public void Manifest_Settings_AreTyped()
     {
         var settings = Load().GetSettings().ToDictionary(setting => setting.Key);
 
@@ -133,7 +133,7 @@ public sealed class PluginManifestTests
 
     /// <summary>English, Russian and Armenian define the same keys, none of them empty.</summary>
     [Fact]
-    public void Manifest_DefinesTheSameTextKeysInEveryLanguage()
+    public void Manifest_Locales_DefineTheSameTextKeysInEveryLanguage()
     {
         var locales = Load().Locales;
 
@@ -151,7 +151,7 @@ public sealed class PluginManifestTests
 
     /// <summary>Every label and description of a setting is a text key that exists in the English locale.</summary>
     [Fact]
-    public void Manifest_SettingTextsAreKeysOfTheEnglishLocale()
+    public void Manifest_SettingTexts_AreKeysOfTheEnglishLocale()
     {
         var manifest = Load();
 
@@ -165,7 +165,7 @@ public sealed class PluginManifestTests
 
     /// <summary>The plugin sends nothing to a browser, so the manifest lists no external origin and no route.</summary>
     [Fact]
-    public void Manifest_DeclaresNoOriginsAndNoRoutes()
+    public void Manifest_OriginsAndRoutes_AreNotDeclared()
     {
         var manifest = Load();
 
@@ -176,11 +176,11 @@ public sealed class PluginManifestTests
     }
 
     /// <summary>
-    /// The manifest names an icon inside the package, a hex colour for the fallback block, and the icon file ships
-    /// and is a plain SVG: an <c>svg</c> root, no script, no event handler and no reference outside the document.
+    /// The manifest names an icon inside the package, a hex colour for the fallback block, and the icon file ships and
+    /// is a plain SVG: an <c>svg</c> root, no script, no event handler and no reference outside the document.
     /// </summary>
     [Fact]
-    public void Manifest_IconIsAPlainSvgInsideThePackage()
+    public void Manifest_Icon_IsAPlainSvgInsideThePackage()
     {
         using var manifest = RepositoryFiles.ManifestJson();
         var icon = manifest.RootElement.GetProperty("icon").GetString();

@@ -16,46 +16,109 @@ public sealed class OpenSrsRefusalsTests
         return new OpenSrsReply(false, code, OpenSrsAssoc.Empty);
     }
 
-    /// <summary>The codes with a clear meaning give their reason for the scope.</summary>
-    /// <param name="scope">The kind of command, as the number of the scope.</param>
+    /// <summary>The codes of a refused registration that have a clear meaning give their reason.</summary>
     /// <param name="code">The response code.</param>
     /// <param name="expected">The reason.</param>
     [Theory]
-    [InlineData((int)OpenSrsRefusalScope.Register, 440, RegistrarRefusalReason.InsufficientFunds)]
-    [InlineData((int)OpenSrsRefusalScope.Register, 420, RegistrarRefusalReason.ContactInvalid)]
-    [InlineData((int)OpenSrsRefusalScope.Register, 485, RegistrarRefusalReason.DomainUnavailable)]
-    [InlineData((int)OpenSrsRefusalScope.Register, 701, RegistrarRefusalReason.TldNotSupported)]
-    [InlineData((int)OpenSrsRefusalScope.Transfer, 487, RegistrarRefusalReason.TransferNotAllowed)]
-    [InlineData((int)OpenSrsRefusalScope.Transfer, 552, RegistrarRefusalReason.TransferNotAllowed)]
-    [InlineData((int)OpenSrsRefusalScope.Transfer, 470, RegistrarRefusalReason.ContactInvalid)]
-    [InlineData((int)OpenSrsRefusalScope.Renew, 440, RegistrarRefusalReason.InsufficientFunds)]
-    [InlineData((int)OpenSrsRefusalScope.Renew, 480, RegistrarRefusalReason.TldNotSupported)]
-    [InlineData((int)OpenSrsRefusalScope.Contact, 465, RegistrarRefusalReason.ContactInvalid)]
-    [InlineData((int)OpenSrsRefusalScope.Contact, 599, RegistrarRefusalReason.ContactInvalid)]
-    [InlineData((int)OpenSrsRefusalScope.Nameservers, 465, RegistrarRefusalReason.NameserverInvalid)]
-    public void For_ClearCode_GivesItsReason(int scope, int code, RegistrarRefusalReason expected)
+    [InlineData(440, RegistrarRefusalReason.InsufficientFunds)]
+    [InlineData(420, RegistrarRefusalReason.ContactInvalid)]
+    [InlineData(485, RegistrarRefusalReason.DomainUnavailable)]
+    [InlineData(701, RegistrarRefusalReason.TldNotSupported)]
+    public void For_RegisterWithClearCode_GivesItsReason(int code, RegistrarRefusalReason expected)
     {
-        Assert.Equal(expected, OpenSrsRefusals.For((OpenSrsRefusalScope)scope, Refusal(code)));
+        Assert.Equal(expected, OpenSrsRefusals.For(OpenSrsRefusalScope.Register, Refusal(code)));
+    }
+
+    /// <summary>The codes of a refused transfer in that have a clear meaning give their reason.</summary>
+    /// <param name="code">The response code.</param>
+    /// <param name="expected">The reason.</param>
+    [Theory]
+    [InlineData(487, RegistrarRefusalReason.TransferNotAllowed)]
+    [InlineData(552, RegistrarRefusalReason.TransferNotAllowed)]
+    [InlineData(470, RegistrarRefusalReason.ContactInvalid)]
+    public void For_TransferWithClearCode_GivesItsReason(int code, RegistrarRefusalReason expected)
+    {
+        Assert.Equal(expected, OpenSrsRefusals.For(OpenSrsRefusalScope.Transfer, Refusal(code)));
+    }
+
+    /// <summary>The codes of a refused renewal that have a clear meaning give their reason.</summary>
+    /// <param name="code">The response code.</param>
+    /// <param name="expected">The reason.</param>
+    [Theory]
+    [InlineData(440, RegistrarRefusalReason.InsufficientFunds)]
+    [InlineData(701, RegistrarRefusalReason.TldNotSupported)]
+    public void For_RenewWithClearCode_GivesItsReason(int code, RegistrarRefusalReason expected)
+    {
+        Assert.Equal(expected, OpenSrsRefusals.For(OpenSrsRefusalScope.Renew, Refusal(code)));
+    }
+
+    /// <summary>The codes of a refused contact change that have a clear meaning give their reason.</summary>
+    /// <param name="code">The response code.</param>
+    [Theory]
+    [InlineData(465)]
+    [InlineData(599)]
+    public void For_ContactWithClearCode_GivesContactInvalid(int code)
+    {
+        Assert.Equal(
+            RegistrarRefusalReason.ContactInvalid,
+            OpenSrsRefusals.For(OpenSrsRefusalScope.Contact, Refusal(code)));
+    }
+
+    /// <summary>Invalid data in a change of nameservers is an invalid nameserver.</summary>
+    [Fact]
+    public void For_NameserversWithInvalidData_GivesNameserverInvalid()
+    {
+        Assert.Equal(
+            RegistrarRefusalReason.NameserverInvalid,
+            OpenSrsRefusals.For(OpenSrsRefusalScope.Nameservers, Refusal(465)));
+    }
+
+    /// <summary>A code that means something else in a registration, or no clear thing, gives no reason.</summary>
+    /// <param name="code">The response code.</param>
+    [Theory]
+    [InlineData(465)]
+    [InlineData(300)]
+    [InlineData(310)]
+    public void For_RegisterWithAmbiguousOrUnknownCode_GivesNoReason(int code)
+    {
+        Assert.Null(OpenSrsRefusals.For(OpenSrsRefusalScope.Register, Refusal(code)));
     }
 
     /// <summary>
-    /// A code that means something else in another kind of command,
-    /// a transient code and an unlisted code give no reason.
+    /// A code that is not a clear one for a renewal gives no reason: 480 says the domain is not held, which a renewal
+    /// has already found out before it asks, so it is not a statement about the top level domain.
     /// </summary>
-    /// <param name="scope">The kind of command, as the number of the scope.</param>
     /// <param name="code">The response code.</param>
     [Theory]
-    [InlineData((int)OpenSrsRefusalScope.Register, 465)]
-    [InlineData((int)OpenSrsRefusalScope.Nameservers, 435)]
-    [InlineData((int)OpenSrsRefusalScope.Nameservers, 420)]
-    [InlineData((int)OpenSrsRefusalScope.Contact, 485)]
-    [InlineData((int)OpenSrsRefusalScope.Register, 300)]
-    [InlineData((int)OpenSrsRefusalScope.Register, 310)]
-    [InlineData((int)OpenSrsRefusalScope.Transfer, 400)]
-    [InlineData((int)OpenSrsRefusalScope.Renew, 999)]
-    public void For_AmbiguousOrUnknownCode_GivesNoReason(int scope, int code)
+    [InlineData(480)]
+    [InlineData(999)]
+    public void For_RenewWithAmbiguousOrUnknownCode_GivesNoReason(int code)
     {
-        Assert.Null(OpenSrsRefusals.For((OpenSrsRefusalScope)scope, Refusal(code)));
+        Assert.Null(OpenSrsRefusals.For(OpenSrsRefusalScope.Renew, Refusal(code)));
+    }
+
+    /// <summary>A code that means something else for a transfer gives no reason.</summary>
+    [Fact]
+    public void For_TransferWithTransientCode_GivesNoReason()
+    {
+        Assert.Null(OpenSrsRefusals.For(OpenSrsRefusalScope.Transfer, Refusal(400)));
+    }
+
+    /// <summary>A code that is not about contacts, in a contact change, gives no reason.</summary>
+    [Fact]
+    public void For_ContactWithOtherCode_GivesNoReason()
+    {
+        Assert.Null(OpenSrsRefusals.For(OpenSrsRefusalScope.Contact, Refusal(485)));
+    }
+
+    /// <summary>A code that is not the invalid data of a nameserver change gives no reason.</summary>
+    /// <param name="code">The response code.</param>
+    [Theory]
+    [InlineData(435)]
+    [InlineData(420)]
+    public void For_NameserversWithOtherCode_GivesNoReason(int code)
+    {
+        Assert.Null(OpenSrsRefusals.For(OpenSrsRefusalScope.Nameservers, Refusal(code)));
     }
 
     /// <summary>A successful answer is no refusal.</summary>

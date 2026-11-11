@@ -4,8 +4,8 @@ using System.Text.Json;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 
 /// <summary>
-/// The files of the repository the shipped-file tests read: where the repository is, the manifest as it is written,
-/// and the pixel size of a WebP image. It is the one place that knows these three things.
+/// The files of the repository the shipped-file tests read: where the repository is, the manifest as it is written, and
+/// the pixel size of a WebP image. It is the one place that knows these three things.
 /// </summary>
 internal static class RepositoryFiles
 {
@@ -62,8 +62,7 @@ internal static class RepositoryFiles
     /// <summary>Reads the pixel size of a WebP image from its header.</summary>
     /// <param name="bytes">The file content.</param>
     /// <returns>
-    /// The width and height, or <see langword="null"/> when the content is not a lossy, lossless or extended WebP
-    /// image.
+    /// The width and height, or <see langword="null"/> when the content is not a WebP image of a known kind.
     /// </returns>
     public static (int Width, int Height)? WebpSize(byte[] bytes)
     {

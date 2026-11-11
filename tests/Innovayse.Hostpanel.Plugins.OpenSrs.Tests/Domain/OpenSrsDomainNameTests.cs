@@ -55,7 +55,7 @@ public sealed class OpenSrsDomainNameTests
 
     /// <summary>The name prints as itself, because the reference the host keeps is the name.</summary>
     [Fact]
-    public void ToString_PrintsTheName()
+    public void ToString_ValidName_PrintsTheName()
     {
         Assert.Equal("example.com", OpenSrsDomainName.Parse("Example.com")?.ToString());
     }

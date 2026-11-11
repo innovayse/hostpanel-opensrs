@@ -18,7 +18,7 @@ public sealed class OpenSrsContactTests
 
     /// <summary>The contact OpenSRS holds is read back in the form of the host.</summary>
     [Fact]
-    public async Task GetContact_ReadsTheOwner()
+    public async Task GetContact_HeldDomain_ReadsTheOwner()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 
@@ -39,7 +39,8 @@ public sealed class OpenSrsContactTests
             .With("auto_renew", "0")
             .With("let_expire", "0");
         harness.Server.Override = request => request.Action == "GET"
-            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, attributes)) : null;
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, attributes))
+            : null;
 
         var result = await harness.Plugin.GetContactAsync(OpenSrsHarness.DomainContext(), CancellationToken.None);
 
@@ -59,8 +60,8 @@ public sealed class OpenSrsContactTests
             CancellationToken.None);
 
         Assert.Equal(PanelOperationOutcome.Succeeded, result.Outcome);
-        var set = harness.Server.Requests.Single(
-            request => request.Action == "MODIFY").Attributes.Assoc("contact_set")!;
+        var modify = harness.Server.Requests.Single(request => request.Action == "MODIFY");
+        var set = modify.Attributes.Assoc("contact_set")!;
         Assert.Equal("Another City", set.Assoc("owner")!.Text("city"));
         Assert.Equal(2, set.List("also_apply_to")!.Items.Count);
     }
@@ -104,10 +105,12 @@ public sealed class OpenSrsContactTests
     {
         var refused = OpenSrsHarness.WithHeldDomain();
         refused.Server.Override = request => request.Action == "MODIFY"
-            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(420, false, null)) : null;
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(420, false, null))
+            : null;
         var bare = OpenSrsHarness.WithHeldDomain();
         bare.Server.Override = request => request.Action == "MODIFY"
-            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, null)) : null;
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(200, true, null))
+            : null;
         var changed = OpenSrsHarness.SampleContact with { City = "Another City" };
 
         var result = await refused.Plugin.SetContactAsync(Change(changed), CancellationToken.None);

@@ -9,11 +9,11 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Application;
 public sealed class OpenSrsUnsupportedTests
 {
     /// <summary>
-    /// The plugin implements the operations contract and none of the
-    /// optional interfaces, because OpenSRS has no command behind them.
+    /// The plugin implements the operations contract and none of the optional interfaces, because OpenSRS has no
+    /// command behind them.
     /// </summary>
     [Fact]
-    public void Plugin_ImplementsOnlyTheOperationsContract()
+    public void Plugin_ByItsInterfaces_ImplementsOnlyTheOperationsContract()
     {
         Assert.True(typeof(IRegistrarOperationsPlugin).IsAssignableFrom(typeof(OpenSrsRegistrarPlugin)));
         Assert.False(typeof(IRegistrarEmailForwardingPlugin).IsAssignableFrom(typeof(OpenSrsRegistrarPlugin)));
@@ -23,7 +23,7 @@ public sealed class OpenSrsUnsupportedTests
 
     /// <summary>The DNS records and the price list answer not supported and ask OpenSRS nothing.</summary>
     [Fact]
-    public async Task DnsRecordsAndPricing_AreNotSupportedWithoutACall()
+    public async Task DnsRecordsAndPricing_Asked_AreNotSupportedWithoutACall()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
         var connection = OpenSrsHarness.Connection();
@@ -55,7 +55,7 @@ public sealed class OpenSrsUnsupportedTests
 
     /// <summary>The plugin id is the one the manifest declares and the host keys its settings by.</summary>
     [Fact]
-    public void PluginId_IsOpenSrs()
+    public void PluginId_Constant_IsOpenSrs()
     {
         Assert.Equal("opensrs", OpenSrsRegistrarPlugin.PluginId);
     }

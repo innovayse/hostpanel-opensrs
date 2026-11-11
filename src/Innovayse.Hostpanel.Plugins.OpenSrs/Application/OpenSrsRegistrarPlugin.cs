@@ -21,18 +21,17 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 /// normalized name (lower case, ASCII).
 /// </para>
 /// <para>
-/// <b>Fail closed.</b> A refusal is an outcome only when the response code, or a structured field,
-/// gives it a clear meaning. Every other answer, every transient code and every transport failure
-/// throws, and the host retries, which is safe because each operation reads what OpenSRS holds
-/// before it acts. An order that OpenSRS queued instead of carrying out is never reported as done.
+/// <b>Fail closed.</b> A refusal is an outcome only when the response code, or a structured field, gives it a clear
+/// meaning. Every other answer, every transient code and every transport failure throws, and the host retries, which is
+/// safe because each operation reads what OpenSRS holds before it acts. An order that OpenSRS queued instead of
+/// carrying out is never reported as done.
 /// </para>
 /// <para>
 /// <b>Not implemented.</b> The DNS zone records and the price list answer
-/// <see cref="PanelOperationOutcome.NotSupported"/>: OpenSRS keeps no TTL per record and has no
-/// list of prices per top level domain, and its zone call replaces the whole zone, which the plugin
-/// does not do blind. E-mail forwarding, the DNS management switch and the WHOIS lookup are
-/// separate optional interfaces that this plugin does not implement, because the OpenSRS domain API
-/// has no command for the first and the last, and the switch is not offered without the records.
+/// <see cref="PanelOperationOutcome.NotSupported"/>: OpenSRS keeps no TTL per record and has no list of prices per top
+/// level domain, and its zone call replaces the whole zone, which the plugin does not do blind. E-mail forwarding, the
+/// DNS management switch and the WHOIS lookup are separate optional interfaces that this plugin does not implement,
+/// because the OpenSRS domain API has no command for the first and the last, and the switch needs the records.
 /// </para>
 /// </remarks>
 public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOperationsPlugin
@@ -54,8 +53,8 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
 
     /// <summary>Initializes the plugin; called by the plugin activator via ActivatorUtilities.</summary>
     /// <param name="configuration">
-    /// Composed configuration carrying the integration settings; the
-    /// account of a call arrives in the call, so the plugin reads none.
+    /// Composed configuration carrying the integration settings; the account of a call arrives in the call, so the
+    /// plugin reads none.
     /// </param>
     /// <param name="logger">Records failures by command and number, never by domain, contact or key.</param>
     /// <param name="transport">

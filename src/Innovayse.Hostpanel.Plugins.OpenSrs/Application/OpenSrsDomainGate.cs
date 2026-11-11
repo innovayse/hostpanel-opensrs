@@ -6,8 +6,8 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 
 /// <summary>
-/// The door every operation on a domain the reseller holds goes through. It answers the three things that are the same
-/// for all of them, and only then lets the operation run: an account that is not configured is refused as
+/// The door every operation on a domain the reseller holds goes through. It answers what is the same for all of them
+/// before the operation runs: an account that is not configured is refused as
 /// <see cref="RegistrarRefusalReason.AccessDenied"/>, and a domain the reseller does not hold is not found.
 /// </summary>
 internal sealed class OpenSrsDomainGate
@@ -91,7 +91,8 @@ internal sealed class OpenSrsDomainGate
         }
 
         var info = await _directory.FindAsync(resolved, name, ct);
-        return info is null ? OpenSrsResolution.Missing()
+        return info is null
+            ? OpenSrsResolution.Missing()
             : OpenSrsResolution.Found(new OpenSrsHeldDomain(resolved, name, info));
     }
 }

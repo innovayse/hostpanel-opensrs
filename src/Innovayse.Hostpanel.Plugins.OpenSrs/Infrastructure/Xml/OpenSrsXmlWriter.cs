@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Xml;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
@@ -84,7 +85,7 @@ internal static class OpenSrsXmlWriter
         writer.WriteStartElement(OpenSrsXmlNames.Array);
         for (var index = 0; index < list.Items.Count; index++)
         {
-            WriteItem(writer, index.ToString(System.Globalization.CultureInfo.InvariantCulture), list.Items[index]);
+            WriteItem(writer, index.ToString(CultureInfo.InvariantCulture), list.Items[index]);
         }
 
         writer.WriteEndElement();
@@ -94,6 +95,9 @@ internal static class OpenSrsXmlWriter
     /// <param name="writer">The writer.</param>
     /// <param name="key">The name of the item.</param>
     /// <param name="value">The value.</param>
+    /// <exception cref="InvalidOperationException">
+    /// The value is none of the three kinds of the protocol, which is a fault of the plugin and not of the input.
+    /// </exception>
     private static void WriteItem(XmlWriter writer, string key, OpenSrsValue value)
     {
         writer.WriteStartElement(OpenSrsXmlNames.Item);
@@ -110,7 +114,7 @@ internal static class OpenSrsXmlWriter
                 WriteList(writer, list);
                 break;
             default:
-                throw new ArgumentException("Not a value of the protocol.", nameof(value));
+                throw new InvalidOperationException("Not a value of the protocol.");
         }
 
         writer.WriteFullEndElement();

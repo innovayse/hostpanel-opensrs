@@ -18,9 +18,10 @@ internal sealed class OpenSrsDirectory
     }
 
     /// <summary>
-    /// Reads everything about a domain. A domain is held only when OpenSRS says it is under
-    /// the reseller profile, or, for a refusal, only when the response code says the domain
-    /// is not the reseller's or does not exist; any other answer is not taken for "not held".
+    /// Reads everything about a domain. A domain is held only when OpenSRS says it is under the reseller profile. It is
+    /// not held when OpenSRS says it is another reseller's, or answers with a code that means the domain does not exist
+    /// for the reseller (480) or its top level domain is not serviced (701). Any other answer, 465 included, is not
+    /// taken for "not held".
     /// </summary>
     /// <param name="connection">The account to ask as.</param>
     /// <param name="name">The domain.</param>
@@ -40,11 +41,7 @@ internal sealed class OpenSrsDirectory
             return info.IsSponsored ? info : null;
         }
 
-        if (!reply.IsSuccess
-            && reply.IsAnyOf(
-                OpenSrsResponseCode.InvalidData,
-                OpenSrsResponseCode.ObjectMissing,
-                OpenSrsResponseCode.TldNotServiced))
+        if (!reply.IsSuccess && reply.IsAnyOf(OpenSrsResponseCode.ObjectMissing, OpenSrsResponseCode.TldNotServiced))
         {
             return null;
         }

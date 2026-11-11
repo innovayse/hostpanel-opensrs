@@ -76,8 +76,19 @@ public sealed class OpenSrsXmlWriterTests
     }
 
     /// <summary>
-    /// A character that XML cannot carry stops the command before
-    /// it is sent, and the exception does not repeat the data.
+    /// A value that is none of the three kinds of the protocol is a fault of the plugin, not bad input.
+    /// </summary>
+    [Fact]
+    public void Write_UnknownKindOfValue_ThrowsInvalidOperation()
+    {
+        var attributes = OpenSrsAssoc.Empty.With("odd", new UnknownValue());
+
+        Assert.Throws<InvalidOperationException>(
+            () => OpenSrsXmlWriter.Write(new OpenSrsCommand(OpenSrsAction.Modify, OpenSrsObject.Domain, attributes)));
+    }
+
+    /// <summary>
+    /// A character that XML cannot carry stops the command before it is sent, and the exception holds none of the data.
     /// </summary>
     [Fact]
     public void Write_ControlCharacter_ThrowsWithoutTheData()

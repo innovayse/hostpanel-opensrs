@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
@@ -43,8 +44,8 @@ public sealed class OpenSrsApiClientTests
     }
 
     /// <summary>
-    /// The request is a post of text/xml to the address, with the user name
-    /// and a signature that matches the body, and the key is nowhere in it.
+    /// The request is a post of text/xml to the address, with the user name and a signature that matches the body, and
+    /// the key is nowhere in it.
     /// </summary>
     [Fact]
     public async Task SendAsync_Command_SendsTheSignedDocument()
@@ -81,6 +82,8 @@ public sealed class OpenSrsApiClientTests
             () => ClientOver(handler).SendAsync(Connection, Command, CancellationToken.None));
 
         Assert.Equal(OpenSrsApiFailure.HttpStatus, failure.Failure);
+        var code = ((int)status).ToString(CultureInfo.InvariantCulture);
+        Assert.Contains(code, failure.Message, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -115,8 +118,10 @@ public sealed class OpenSrsApiClientTests
     {
         var declared = new DelegateHandler(_ =>
         {
-            var response = new HttpResponseMessage(
-                HttpStatusCode.OK) { Content = new StringContent(new string('a', OpenSrsLimits.MaxReplyBytes + 1)) };
+            var response = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(new string('a', OpenSrsLimits.MaxReplyBytes + 1)),
+            };
             return Task.FromResult(response);
         });
 
@@ -127,8 +132,7 @@ public sealed class OpenSrsApiClientTests
     }
 
     /// <summary>
-    /// A connection that fails is a transport failure whose message
-    /// and log line name neither the key nor the address detail.
+    /// A connection that fails is a transport failure whose message and log line name neither the key nor the address.
     /// </summary>
     [Fact]
     public async Task SendAsync_ConnectionFails_ThrowsTransportWithoutSecrets()

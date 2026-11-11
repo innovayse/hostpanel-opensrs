@@ -7,8 +7,8 @@ using Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Application;
 
 /// <summary>
-/// The account of a call: an account that is not configured is refused
-/// and asks OpenSRS nothing; the sandbox is never the live API.
+/// The account of a call: an account that is not configured is refused and asks OpenSRS nothing; the sandbox is never
+/// the live API.
 /// </summary>
 public sealed class OpenSrsConnectionTests
 {
@@ -80,7 +80,7 @@ public sealed class OpenSrsConnectionTests
 
     /// <summary>A sandbox account is sent to the test API, and a live account to the live API.</summary>
     [Fact]
-    public async Task Requests_GoToTheHostTheModeNames()
+    public async Task Requests_LiveAndTestAccounts_GoToTheHostTheModeNames()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
 
@@ -148,8 +148,8 @@ public sealed class OpenSrsConnectionTests
     }
 
     /// <summary>
-    /// An answer that is not a success, or a document that is not of
-    /// the protocol, is an unreachable registrar, not an exception.
+    /// An answer that is not a success, or a document that is not of the protocol, makes the connection unreachable,
+    /// not an exception.
     /// </summary>
     [Fact]
     public async Task TestConnection_OddAnswers_AreUnreachable()
