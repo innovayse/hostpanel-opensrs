@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to this plugin are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the plugin follows
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0]
+
+The first release; the version in `plugin.json` and the project is 1.0.0, and the release tag is `v1.0.0`.
+
+### Added
+
+- OpenSRS domain registrar plugin built against `Hostpanel.Sdk` 3.6.0, manifest version 2, capability `registrarOperations`.
+- Availability check, registration, transfer in, renewal, the check on a pending order, transfer cancel, preparation of an outgoing transfer, authorization code, nameservers, auto renew, WHOIS privacy, registrar lock, contact read and change, and the connection test, over the OpenSRS XML API with the `X-Username` and `X-Signature` headers.
+- Every repeat of a call ends in the same state: a registration or transfer that already exists, a renewal whose expiry already reached the host's expiry plus the years, and every switch already in the wanted state answer `AlreadyApplied`. The tests run the SDK's `RegistrarContract` checks.
+- Fail closed: only a response code or structured item with a clear meaning becomes a refusal; every other answer throws. An order that OpenSRS puts in its pending queue is never reported as done.
+- Secrets: the key, the authorization code and the contact never appear in a result, an exception, a log line or a request address.
+- Typed settings (reseller user name, API key, API address, test mode) in English, Russian and Armenian. A test mode account never reaches the live API.
+- Marketplace listing: the OpenSRS icon, a cover and three screenshots at 1600 by 1000 with their editable sources in `design/`, tags, licence, host range, permissions and links. `PluginListingTests` and `ReleaseMetadataTests` pin them.
+- DNS records and the price list answer `NotSupported`; the optional e-mail forwarding, DNS management and WHOIS interfaces are not implemented. The README says why.

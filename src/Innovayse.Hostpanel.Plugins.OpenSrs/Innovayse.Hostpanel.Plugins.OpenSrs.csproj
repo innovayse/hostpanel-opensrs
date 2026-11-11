@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Innovayse.Hostpanel.Plugins.OpenSrs</AssemblyName>
+    <RootNamespace>Innovayse.Hostpanel.Plugins.OpenSrs</RootNamespace>
+    <Version>1.0.0</Version>
+    <Description>OpenSRS domain registrar plugin for Hostpanel: availability, registration, transfers, renewals and domain settings over the OpenSRS XML API.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- ExcludeAssets="runtime" keeps the SDK assembly out of the plugin's own output: the host already loads it, and a
+         second copy breaks every cast (the host refuses such a package). The plugin sends its requests on the client of
+         the SDK's IPanelTransport, so it needs no HTTP package of its own. -->
+    <PackageReference Include="Hostpanel.Sdk" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="plugin.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="assets/icon.svg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>Innovayse.Hostpanel.Plugins.OpenSrs.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>
