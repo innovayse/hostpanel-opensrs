@@ -60,7 +60,7 @@ public sealed class OpenSrsApiClientTests
         Assert.Equal(OpenSrsSignature.Sign(Encoding.UTF8.GetBytes(handler.LastBody), SecretKey),
             request.Headers.GetValues("X-Signature").Single());
         Assert.DoesNotContain(SecretKey, handler.LastBody, StringComparison.Ordinal);
-        Assert.DoesNotContain(SecretKey, request.RequestUri.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(SecretKey, request.RequestUri?.ToString(), StringComparison.Ordinal);
     }
 
     /// <summary>An HTTP status other than 200 is a failure, whatever the body says.</summary>
