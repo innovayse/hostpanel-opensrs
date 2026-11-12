@@ -21,6 +21,9 @@ internal static class OpenSrsLimits
     /// <summary>The most bytes of an answer the plugin reads before it refuses the answer as malformed.</summary>
     public const int MaxReplyBytes = 4 * 1024 * 1024;
 
+    /// <summary>The longest the plugin waits for the answer of OpenSRS, for its headers and for its body.</summary>
+    public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
+
     /// <summary>The deepest nesting of values the plugin reads in an answer.</summary>
     public const int MaxValueDepth = 16;
 

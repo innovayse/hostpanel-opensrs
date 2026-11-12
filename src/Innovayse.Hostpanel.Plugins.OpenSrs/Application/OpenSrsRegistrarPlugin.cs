@@ -1,5 +1,6 @@
 using Hostpanel.Sdk.Base;
 using Hostpanel.Sdk.Plugins.Enums;
+using Hostpanel.Sdk.Plugins.Http;
 using Hostpanel.Sdk.Plugins.Provisioning;
 using Hostpanel.Sdk.Plugins.Registrar;
 using Hostpanel.Sdk.Plugins.Results;
@@ -66,7 +67,7 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
         IPanelTransport transport)
         : base(PluginId, configuration, logger)
     {
-        IOpenSrsApi api = new OpenSrsApiClient(transport, Logger);
+        IOpenSrsApi api = new OpenSrsApiClient(transport, new PluginHttp(TimeProvider.System), Logger);
         var directory = new OpenSrsDirectory(api);
         var gate = new OpenSrsDomainGate(directory);
         _orders = new OpenSrsOrders(api, directory);

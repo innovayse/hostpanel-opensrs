@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
+using Hostpanel.Sdk.Plugins.Enums;
+using Hostpanel.Sdk.Plugins.Http;
 using Hostpanel.Sdk.Plugins.Provisioning;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Application.Interfaces;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
@@ -26,11 +28,11 @@ internal sealed class OpenSrsApiClient : IOpenSrsApi
     /// <summary>The media type of a command.</summary>
     private const string XmlMediaType = "text/xml";
 
-    /// <summary>The size of the pieces an answer is read in, in bytes.</summary>
-    private const int ChunkBytes = 8192;
-
     /// <summary>The host's door to the network; every request is sent on a client it creates.</summary>
     private readonly IPanelTransport _transport;
+
+    /// <summary>Sends the requests with a deadline, and reads and checks the answers within bounds.</summary>
+    private readonly PluginHttp _http;
 
     /// <summary>
     /// Where a failed exchange is recorded, by command and error type only. It is the plugin's logger, which the base
@@ -40,10 +42,12 @@ internal sealed class OpenSrsApiClient : IOpenSrsApi
 
     /// <summary>Initializes a new instance of the <see cref="OpenSrsApiClient"/> class.</summary>
     /// <param name="transport">The host's door to the network.</param>
+    /// <param name="http">Sends the requests with a deadline, and reads and checks the answers within bounds.</param>
     /// <param name="logger">Where a failed exchange is recorded, by command and error type only.</param>
-    public OpenSrsApiClient(IPanelTransport transport, ILogger logger)
+    public OpenSrsApiClient(IPanelTransport transport, PluginHttp http, ILogger logger)
     {
         _transport = transport;
+        _http = http;
         _logger = logger;
     }
 
@@ -67,32 +71,32 @@ internal sealed class OpenSrsApiClient : IOpenSrsApi
             request.Headers.Add(SignatureHeader, OpenSrsSignature.Sign(body, connection.Key));
 
             // The host owns the connection pool behind the client, so it is used for this one command and not disposed.
-            var http = _transport.CreateClient();
-            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+            var client = _transport.CreateClient();
+            using var response = await _http.SendAsync(client, request, OpenSrsLimits.RequestTimeout, ct);
 
-            // A redirect the client followed has posted the headers and the body to another address already, so the
-            // answer is read only when it came from a host of OpenSRS, and the call fails otherwise.
-            if (response.RequestMessage?.RequestUri is not { } answeredFrom
-                || !OpenSrsHosts.Serves(answeredFrom, connection.TestMode))
-            {
-                throw OpenSrsApiException.Redirected();
-            }
+            // A host older than SDK 3.7.0 may follow a redirect, which has posted the headers and the body to another
+            // address already, so the answer is read only when it came from the address the command was built for.
+            PluginHttp.EnsureFinalHost(response, connection.Endpoint);
 
             if (response.StatusCode != HttpStatusCode.OK)
             {
                 throw OpenSrsApiException.HttpStatus((int)response.StatusCode);
             }
 
-            text = await ReadBoundedAsync(response.Content, ct);
+            var bytes = await _http.ReadBoundedAsync(
+                response,
+                OpenSrsLimits.MaxReplyBytes,
+                OpenSrsLimits.RequestTimeout,
+                ct);
+
+            // UTF-8 whatever charset the response header names: the documents of the protocol are UTF-8, and a header
+            // that disagrees would misread the bytes. A byte order mark still wins.
+            using var reader = new StreamReader(new MemoryStream(bytes), Encoding.UTF8, true);
+            text = await reader.ReadToEndAsync(ct);
         }
-        catch (Exception ex) when (ex is not OpenSrsApiException && !ct.IsCancellationRequested)
+        catch (PluginHttpException ex)
         {
-            // The exception type only: its text could name the address or echo a header.
-            _logger.LogWarning(
-                "OpenSRS {Action} could not be exchanged ({ErrorType}).",
-                OpenSrsWireNames.For(command.Action),
-                ex.GetType().Name);
-            throw OpenSrsApiException.Transport();
+            throw Failed(ex, command);
         }
 
         var reply = OpenSrsXmlReader.Read(text);
@@ -104,38 +108,27 @@ internal sealed class OpenSrsApiClient : IOpenSrsApi
         return reply;
     }
 
-    /// <summary>Reads the body of an answer, and refuses to read more than the plugin allows.</summary>
-    /// <param name="content">The content of the answer.</param>
-    /// <param name="ct">Cancellation token.</param>
-    /// <returns>The body, decoded as UTF-8 unless a byte order mark says otherwise.</returns>
-    /// <exception cref="OpenSrsApiException">
-    /// The body is longer than the limit, by its declared length or while it is read.
-    /// </exception>
-    private static async Task<string> ReadBoundedAsync(HttpContent content, CancellationToken ct)
+    /// <summary>
+    /// Maps the failure of the HTTP helper to the plugin's own error. A failure of the transport or a deadline is
+    /// recorded by command and error type only, because the text of an exchange could name the address.
+    /// </summary>
+    /// <param name="fault">The failure of the helper.</param>
+    /// <param name="command">The command that was being sent.</param>
+    /// <returns>The exception to throw.</returns>
+    private OpenSrsApiException Failed(PluginHttpException fault, OpenSrsCommand command)
     {
-        if (content.Headers.ContentLength > OpenSrsLimits.MaxReplyBytes)
+        switch (fault.Fault)
         {
-            throw OpenSrsApiException.Malformed();
+            case PluginHttpFault.UnexpectedHost:
+                return OpenSrsApiException.Redirected();
+            case PluginHttpFault.TooLarge:
+                return OpenSrsApiException.Malformed();
+            default:
+                _logger.LogWarning(
+                    "OpenSRS {Action} could not be exchanged ({ErrorType}).",
+                    OpenSrsWireNames.For(command.Action),
+                    fault.Fault);
+                return OpenSrsApiException.Transport();
         }
-
-        await using var stream = await content.ReadAsStreamAsync(ct);
-        using var buffer = new MemoryStream();
-        var chunk = new byte[ChunkBytes];
-        int read;
-        while ((read = await stream.ReadAsync(chunk, ct)) > 0)
-        {
-            if (buffer.Length + read > OpenSrsLimits.MaxReplyBytes)
-            {
-                throw OpenSrsApiException.Malformed();
-            }
-
-            buffer.Write(chunk, 0, read);
-        }
-
-        // UTF-8 whatever charset the response header names: the documents of the protocol are UTF-8, and a header that
-        // disagrees would misread the bytes. A byte order mark still wins.
-        buffer.Position = 0;
-        using var reader = new StreamReader(buffer, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-        return await reader.ReadToEndAsync(ct);
     }
 }

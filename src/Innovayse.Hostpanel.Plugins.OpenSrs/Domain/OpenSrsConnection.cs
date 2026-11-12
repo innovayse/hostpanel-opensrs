@@ -1,4 +1,5 @@
 using System.Text;
+using Hostpanel.Sdk.Plugins.Diagnostics;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 
@@ -12,9 +13,6 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 /// <param name="TestMode">Whether the account is in test mode, so it may reach the test API only.</param>
 internal sealed record OpenSrsConnection(string Username, string Key, Uri Endpoint, bool TestMode)
 {
-    /// <summary>The text printed in place of a secret.</summary>
-    private const string Mask = "***";
-
     /// <summary>
     /// Prints the record without its secret members, so the generated <c>ToString</c> never reveals them.
     /// </summary>
@@ -22,8 +20,8 @@ internal sealed record OpenSrsConnection(string Username, string Key, Uri Endpoi
     /// <returns>Always <see langword="true"/>: members are written.</returns>
     private bool PrintMembers(StringBuilder builder)
     {
-        builder.Append("Username = ").Append(Mask);
-        builder.Append(", Key = ").Append(Mask);
+        builder.Append("Username = ").Append(SecretMask.Text);
+        builder.Append(", Key = ").Append(SecretMask.Text);
         builder.Append(", Endpoint = ").Append(Endpoint);
         builder.Append(", TestMode = ").Append(TestMode);
         return true;

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text;
+using Hostpanel.Sdk.Plugins.Http;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Infrastructure;
@@ -15,9 +16,6 @@ public sealed class OpenSrsApiClientTests
 {
     /// <summary>A key that must never leave the plugin except as a signature.</summary>
     private const string SecretKey = "SYNTHETIC-KEY-9f3a";
-
-    /// <summary>The size of the pieces the client reads an answer in; the endless stream allows one more.</summary>
-    private const int ChunkBytes = 8192;
 
     /// <summary>The connection every test sends on: a sandbox account at the test API.</summary>
     private static readonly OpenSrsConnection Connection = new(
@@ -34,7 +32,10 @@ public sealed class OpenSrsApiClientTests
     /// <returns>The client.</returns>
     private static OpenSrsApiClient ClientOver(HttpMessageHandler handler)
     {
-        return new OpenSrsApiClient(new StubPanelTransport(handler), NullLogger.Instance);
+        return new OpenSrsApiClient(
+            new StubPanelTransport(handler),
+            new PluginHttp(TimeProvider.System),
+            NullLogger.Instance);
     }
 
     /// <summary>Builds an answer with a body.</summary>
@@ -138,25 +139,6 @@ public sealed class OpenSrsApiClientTests
     }
 
     /// <summary>
-    /// An answer with no declared length that never ends is cut at the limit: the stream fails if the client takes
-    /// more than one piece past the limit, so only the count of the bytes read can end the call as malformed.
-    /// </summary>
-    [Fact]
-    public async Task SendAsync_NoDeclaredLengthPastTheLimit_ThrowsMalformedAtTheLimit()
-    {
-        var handler = new DelegateHandler(_ => Task.FromResult(
-            new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new EndlessContent(null, OpenSrsLimits.MaxReplyBytes + (long)ChunkBytes),
-            }));
-
-        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(
-            () => ClientOver(handler).SendAsync(Connection, Command, CancellationToken.None));
-
-        Assert.Equal(OpenSrsApiFailure.Malformed, failure.Failure);
-    }
-
-    /// <summary>
     /// An exchange that ended at a host that is not OpenSRS, because a redirect was followed, or in the clear, is a
     /// failure whatever it answered: the headers and the body have been posted there already.
     /// </summary>
@@ -190,7 +172,7 @@ public sealed class OpenSrsApiClientTests
     {
         var handler = new DelegateHandler(_ => throw new HttpRequestException("failed with " + SecretKey));
         var logger = new RecordingLogger();
-        var client = new OpenSrsApiClient(new StubPanelTransport(handler), logger);
+        var client = new OpenSrsApiClient(new StubPanelTransport(handler), new PluginHttp(TimeProvider.System), logger);
 
         var failure = await Assert.ThrowsAsync<OpenSrsApiException>(
             () => client.SendAsync(Connection, Command, CancellationToken.None));
@@ -236,7 +218,7 @@ public sealed class OpenSrsApiClientTests
         var handler = new DelegateHandler(_ => Task.FromResult(
             new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new FailingStream(error)) }));
         var logger = new RecordingLogger();
-        var client = new OpenSrsApiClient(new StubPanelTransport(handler), logger);
+        var client = new OpenSrsApiClient(new StubPanelTransport(handler), new PluginHttp(TimeProvider.System), logger);
 
         var failure = await Assert.ThrowsAsync<OpenSrsApiException>(
             () => client.SendAsync(Connection, Command, CancellationToken.None));
@@ -244,6 +226,14 @@ public sealed class OpenSrsApiClientTests
         Assert.Single(logger.Messages);
         Assert.All(logger.Messages, line => Assert.DoesNotContain(SecretKey, line, StringComparison.Ordinal));
         return failure;
+    }
+
+    /// <summary>The client the host's transport gives the plugin does not follow a redirect.</summary>
+    /// <returns>A task that completes when the check passed.</returns>
+    [Fact]
+    public async Task TransportClient_Redirect_IsNotFollowed()
+    {
+        await PluginHttpContract.AssertRedirectIsNotFollowedAsync(new LoopbackTransport().CreateClient);
     }
 
     /// <summary>A cancelled call is cancelled, not a transport failure.</summary>
