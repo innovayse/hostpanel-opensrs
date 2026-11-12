@@ -9,8 +9,9 @@ manages domains through the OpenSRS reseller XML API. It is an external plugin: 
 references only the published `Hostpanel.Sdk` package and sends every request through the host's `IPanelTransport`.
 
 - Plugin id: `opensrs`, type `Registrar`, manifest version 2, capability `registrarOperations`.
-- SDK: `Hostpanel.Sdk` **3.6.0** from nuget.org, pinned in `Directory.Packages.props`. 3.6.0 is the first version with
-  the registrar operations contract (`IRegistrarOperationsPlugin`).
+- SDK: `Hostpanel.Sdk` **3.7.0** from nuget.org, pinned in `Directory.Packages.props`. 3.6.0 was the first version with
+  the registrar operations contract (`IRegistrarOperationsPlugin`); 3.7.0 adds the HTTP helper (`PluginHttp`) and the
+  secret mask (`SecretMask`) this plugin uses.
 - Target: `net8.0`.
 - License: proprietary, all rights reserved by Innovayse (see `LICENSE`).
 
@@ -212,9 +213,9 @@ against a fake that follows the same reference. Confirm it on the OpenSRS test e
   address already. The plugin therefore reads an answer only when the exchange ended at an `https` address of an
   OpenSRS host, on the port of its API, with no user information or query; otherwise the call fails without keeping
   the address.
-- The plugin sets no timeout and reads no clock: the timeouts of the host's client apply. One that fires, or an I/O
-  error, while the answer is read ends the call as a transport failure that keeps no inner exception, and the host
-  retries.
+- The plugin bounds each call with `PluginHttp`: 30 seconds for the headers and again for the body. A deadline that
+  passes, a refused or dropped connection, or an I/O error while the answer is read ends the call as a transport
+  failure that keeps no inner exception, and the host retries.
 - Report vulnerabilities privately to Innovayse; do not open a public issue with credentials in it.
 
 ## Brand assets

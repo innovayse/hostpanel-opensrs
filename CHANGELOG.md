@@ -6,6 +6,19 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1]
+
+### Changed
+
+- Adopts `Hostpanel.Sdk` 3.7.0, pinned to `[3.7.0]`.
+- The secret mask of the connection is `SecretMask.Text` of the SDK, and the private constant is gone.
+- The API client sends and reads through `PluginHttp`: the bounded read of the body and the check of the final address
+  are the SDK's, and the hand-written copies are deleted. A refused or dropped connection, a TLS error and a deadline
+  (30 seconds for the headers and for the body) arrive as a `PluginHttpException`, which is mapped to the plugin's own
+  error in one place. The plugin now bounds each call itself instead of relying on the host's timeouts.
+- The tests check with `PluginHttpContract` that the client of the transport does not follow a redirect, and the tests
+  of the deleted bounded read are removed.
+
 ### Fixed
 
 - An address counts as an OpenSRS host only on the port of its API (55443), in a saved address and in the address an
