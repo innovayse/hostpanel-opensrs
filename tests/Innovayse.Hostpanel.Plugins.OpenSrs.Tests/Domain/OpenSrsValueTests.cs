@@ -22,9 +22,9 @@ public sealed class OpenSrsValueTests
         var first = OpenSrsAssoc.Empty.With("a", "1");
         var second = first.With("b", "2").With("a", "3");
 
-        Assert.Equal(1, first.Count);
+        Assert.Single(first.Items);
         Assert.Equal("1", first.Text("a"));
-        Assert.Equal(2, second.Count);
+        Assert.Equal(2, second.Items.Count());
         Assert.Equal("3", second.Text("a"));
     }
 
