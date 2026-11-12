@@ -42,7 +42,7 @@ public sealed class OpenSrsNameserversTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    [InlineData("ns2.example.test")]
+    [InlineData("ns2\u0007.example.test")]
     public void Wanted_BadEntry_IsNull(string bad)
     {
         Assert.Null(OpenSrsNameservers.Wanted(["ns1.example.test", bad]));

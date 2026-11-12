@@ -92,10 +92,9 @@ public sealed class OpenSrsConnectionsTests
     /// </summary>
     /// <param name="user">The user name.</param>
     [Theory]
-    [InlineData("user
-X-Other: 1")]
-    [InlineData("us	er")]
-    [InlineData("usér")]
+    [InlineData("user\r\nX-Other: 1")]
+    [InlineData("us\ter")]
+    [InlineData("us\u00e9r")]
     public void From_UserNameThatIsNotAHeaderValue_IsNull(string user)
     {
         Assert.Null(OpenSrsConnections.From(new RegistrarConnection(user, "key", null, null, false)));
