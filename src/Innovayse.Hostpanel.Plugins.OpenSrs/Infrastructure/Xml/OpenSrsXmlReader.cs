@@ -118,7 +118,7 @@ internal static class OpenSrsXmlReader
             return position;
         }
 
-        foreach (var quote in new[] { ''', '"' })
+        foreach (var quote in new[] { '\'', '"' })
         {
             var quoted = quote + OpenSrsXmlNames.Dtd + quote;
             if (text.AsSpan(name).StartsWith(quoted, StringComparison.Ordinal))
