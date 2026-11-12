@@ -35,6 +35,7 @@ internal sealed class OpenSrsDomainSettings
     /// <param name="context">The account, the domain and the complete list.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Done, already that list, or a refusal.</returns>
+    /// <exception cref="OpenSrsApiException">The answer of OpenSRS cannot be read or classified.</exception>
     public Task<OperationResult<RegistrarRefusalReason>> SetNameserversAsync(
         RegistrarNameserversContext context,
         CancellationToken ct)
@@ -44,8 +45,7 @@ internal sealed class OpenSrsDomainSettings
             context.Domain,
             async held =>
             {
-                var wanted = OpenSrsNameservers.Normalize(context.Nameservers);
-                if (wanted.Count == 0 || wanted.Any(string.IsNullOrEmpty))
+                if (OpenSrsNameservers.Wanted(context.Nameservers) is not { Count: > 0 } wanted)
                 {
                     return OperationResult<RegistrarRefusalReason>.Refused(RegistrarRefusalReason.NameserverInvalid);
                 }
@@ -55,21 +55,11 @@ internal sealed class OpenSrsDomainSettings
                     return OperationResult<RegistrarRefusalReason>.AlreadyDone();
                 }
 
-                var reply = await _api.SendAsync(
+                await _api.SendExpectingSuccessAsync(
                     held.Connection,
                     OpenSrsCommands.AssignNameservers(held.Name, wanted),
                     ct);
-                if (reply.IsOk)
-                {
-                    return OperationResult<RegistrarRefusalReason>.Done();
-                }
-
-                if (OpenSrsRefusals.For(OpenSrsRefusalScope.Nameservers, reply) is { } reason)
-                {
-                    return OperationResult<RegistrarRefusalReason>.Refused(reason);
-                }
-
-                throw OpenSrsApiException.Undecided(OpenSrsAction.AdvancedUpdateNameservers, reply.ResponseCode);
+                return OperationResult<RegistrarRefusalReason>.Done();
             },
             ct);
     }
@@ -78,6 +68,7 @@ internal sealed class OpenSrsDomainSettings
     /// <param name="context">The account, the domain and the wanted state.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Done, or already in that state.</returns>
+    /// <exception cref="OpenSrsApiException">The answer of OpenSRS cannot be read or classified.</exception>
     public Task<OperationResult<RegistrarRefusalReason>> SetAutoRenewAsync(
         RegistrarFlagContext context,
         CancellationToken ct)
@@ -122,6 +113,7 @@ internal sealed class OpenSrsDomainSettings
     /// <param name="context">The account, the domain and the wanted state.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Done, or already in that state (also while OpenSRS is switching to it).</returns>
+    /// <exception cref="OpenSrsApiException">The answer of OpenSRS cannot be read or classified.</exception>
     public Task<OperationResult<RegistrarRefusalReason>> SetWhoisPrivacyAsync(
         RegistrarFlagContext context,
         CancellationToken ct)
@@ -158,6 +150,8 @@ internal sealed class OpenSrsDomainSettings
     /// Done, already in that state, not supported for a top level domain without a lock, or a refusal when the lock
     /// cannot be changed now.
     /// </returns>
+    /// <exception cref="OpenSrsApiException">The answer of OpenSRS cannot be read or classified.</exception>
+    /// <exception cref="InvalidOperationException">The lock change is not one the plugin knows.</exception>
     public Task<OperationResult<RegistrarRefusalReason>> SetRegistrarLockAsync(
         RegistrarFlagContext context,
         CancellationToken ct)
@@ -170,7 +164,9 @@ internal sealed class OpenSrsDomainSettings
                 OpenSrsLockChange.Changed => OperationResult<RegistrarRefusalReason>.Done(),
                 OpenSrsLockChange.Unchanged => OperationResult<RegistrarRefusalReason>.AlreadyDone(),
                 OpenSrsLockChange.Unsupported => OperationResult<RegistrarRefusalReason>.NotSupported(),
-                _ => OperationResult<RegistrarRefusalReason>.Refused(RegistrarRefusalReason.Other),
+                OpenSrsLockChange.Blocked => OperationResult<RegistrarRefusalReason>.Refused(
+                    RegistrarRefusalReason.Other),
+                _ => throw new InvalidOperationException("Not a lock change of the plugin."),
             },
             ct);
     }
@@ -184,6 +180,8 @@ internal sealed class OpenSrsDomainSettings
     /// Done, already prepared (also for a top level domain without a lock), or a refusal when the lock cannot be
     /// changed now.
     /// </returns>
+    /// <exception cref="OpenSrsApiException">The answer of OpenSRS cannot be read or classified.</exception>
+    /// <exception cref="InvalidOperationException">The lock change is not one the plugin knows.</exception>
     public Task<OperationResult<RegistrarRefusalReason>> InitiateOutgoingTransferAsync(
         RegistrarDomainContext context,
         CancellationToken ct)
@@ -196,7 +194,9 @@ internal sealed class OpenSrsDomainSettings
                 OpenSrsLockChange.Changed => OperationResult<RegistrarRefusalReason>.Done(),
                 OpenSrsLockChange.Unchanged or OpenSrsLockChange.Unsupported
                     => OperationResult<RegistrarRefusalReason>.AlreadyDone(),
-                _ => OperationResult<RegistrarRefusalReason>.Refused(RegistrarRefusalReason.TransferNotAllowed),
+                OpenSrsLockChange.Blocked => OperationResult<RegistrarRefusalReason>.Refused(
+                    RegistrarRefusalReason.TransferNotAllowed),
+                _ => throw new InvalidOperationException("Not a lock change of the plugin."),
             },
             ct);
     }
@@ -205,6 +205,7 @@ internal sealed class OpenSrsDomainSettings
     /// <param name="context">The account and the domain.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The code, or not supported when OpenSRS has none for the domain.</returns>
+    /// <exception cref="OpenSrsApiException">The answer of OpenSRS cannot be read or classified.</exception>
     public Task<ValueResult<RegistrarEppCode, RegistrarRefusalReason>> GetEppCodeAsync(
         RegistrarDomainContext context,
         CancellationToken ct)

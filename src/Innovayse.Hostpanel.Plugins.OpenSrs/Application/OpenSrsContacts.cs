@@ -33,6 +33,9 @@ internal sealed class OpenSrsContacts
     /// <param name="context">The account and the domain.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The contact, or not found when OpenSRS holds none.</returns>
+    /// <exception cref="OpenSrsApiException">
+    /// The domain or its contact cannot be read from the answer of OpenSRS.
+    /// </exception>
     public Task<ValueResult<RegistrarContact, RegistrarRefusalReason>> GetContactAsync(
         RegistrarDomainContext context,
         CancellationToken ct)
@@ -58,6 +61,7 @@ internal sealed class OpenSrsContacts
     /// <param name="context">The account, the domain and the contact.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Done, already that contact, or a refusal.</returns>
+    /// <exception cref="OpenSrsApiException">The answer of OpenSRS cannot be classified.</exception>
     public Task<OperationResult<RegistrarRefusalReason>> SetContactAsync(
         RegistrarContactContext context,
         CancellationToken ct)
@@ -67,6 +71,11 @@ internal sealed class OpenSrsContacts
             context.Domain,
             async held =>
             {
+                if (!OpenSrsContactMapper.IsSendable(context.Contact))
+                {
+                    return OperationResult<RegistrarRefusalReason>.Refused(RegistrarRefusalReason.ContactInvalid);
+                }
+
                 var wanted = OpenSrsContactMapper.Normalize(context.Contact);
                 if (held.Info.Owner is { } owner && OpenSrsContactMapper.ToContact(owner) is { } current
                     && OpenSrsContactMapper.Normalize(current) == wanted)
@@ -93,37 +102,38 @@ internal sealed class OpenSrsContacts
     /// <exception cref="OpenSrsApiException">The answer cannot be classified.</exception>
     private static OperationResult<RegistrarRefusalReason> Judge(OpenSrsHeldDomain held, OpenSrsReply reply)
     {
-        if (reply.IsOk)
+        if (!reply.IsOk)
         {
-            var entry = reply.Attributes.Assoc(OpenSrsKeys.Details)?.Assoc(held.Name.Value);
-            if (entry is null
-                || !int.TryParse(
-                    entry.Text(OpenSrsKeys.ResponseCode),
-                    NumberStyles.None,
-                    CultureInfo.InvariantCulture,
-                    out var code))
-            {
-                throw OpenSrsApiException.Incomplete(OpenSrsAction.Modify);
-            }
-
-            var entryReply = new OpenSrsReply(code == (int)OpenSrsResponseCode.Success, code, OpenSrsAssoc.Empty);
-            return entryReply.IsOk ? OperationResult<RegistrarRefusalReason>.Done() : Refusal(entryReply);
+            return Refusal(OpenSrsRefusals.For(OpenSrsRefusalScope.Contact, reply), reply.ResponseCode);
         }
 
-        return Refusal(reply);
+        var entry = reply.Attributes.Assoc(OpenSrsKeys.Details)?.Assoc(held.Name.Value);
+        if (entry is null
+            || !int.TryParse(
+                entry.Text(OpenSrsKeys.ResponseCode),
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out var code))
+        {
+            throw OpenSrsApiException.Incomplete(OpenSrsAction.Modify);
+        }
+
+        return code == (int)OpenSrsResponseCode.Success
+            ? OperationResult<RegistrarRefusalReason>.Done()
+            : Refusal(OpenSrsRefusals.For(OpenSrsRefusalScope.Contact, code), code);
     }
 
-    /// <summary>Turns an answer that did not carry out the change into a refusal.</summary>
-    /// <param name="reply">The answer, or the outcome OpenSRS reports for the domain.</param>
+    /// <summary>Turns the reason chosen for an answer that did not carry out the change into a refusal.</summary>
+    /// <param name="reason">The reason, or <see langword="null"/> when the code has no clear meaning.</param>
+    /// <param name="responseCode">The response code the reason was chosen from.</param>
     /// <returns>The refusal.</returns>
     /// <exception cref="OpenSrsApiException">The code has no clear meaning for a contact change.</exception>
-    private static OperationResult<RegistrarRefusalReason> Refusal(OpenSrsReply reply)
+    private static OperationResult<RegistrarRefusalReason> Refusal(
+        RegistrarRefusalReason? reason,
+        int responseCode)
     {
-        if (OpenSrsRefusals.For(OpenSrsRefusalScope.Contact, reply) is { } reason)
-        {
-            return OperationResult<RegistrarRefusalReason>.Refused(reason);
-        }
-
-        throw OpenSrsApiException.Undecided(OpenSrsAction.Modify, reply.ResponseCode);
+        return reason is { } known
+            ? OperationResult<RegistrarRefusalReason>.Refused(known)
+            : throw OpenSrsApiException.Undecided(OpenSrsAction.Modify, responseCode);
     }
 }

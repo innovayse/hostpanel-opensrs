@@ -16,11 +16,15 @@ public sealed class OpenSrsApiClientTests
     /// <summary>A key that must never leave the plugin except as a signature.</summary>
     private const string SecretKey = "SYNTHETIC-KEY-9f3a";
 
-    /// <summary>The connection every test sends on.</summary>
+    /// <summary>The size of the pieces the client reads an answer in; the endless stream allows one more.</summary>
+    private const int ChunkBytes = 8192;
+
+    /// <summary>The connection every test sends on: a sandbox account at the test API.</summary>
     private static readonly OpenSrsConnection Connection = new(
         "example-reseller",
         SecretKey,
-        new Uri("https://api.example.test:55443/"));
+        OpenSrsHosts.Test,
+        true);
 
     /// <summary>The command every test sends.</summary>
     private static readonly OpenSrsCommand Command = new(OpenSrsAction.GetBalance, OpenSrsObject.Domain, null);
@@ -57,7 +61,7 @@ public sealed class OpenSrsApiClientTests
         Assert.True(reply.IsOk);
         var request = handler.Last!;
         Assert.Equal(HttpMethod.Post, request.Method);
-        Assert.Equal(new Uri("https://api.example.test:55443/"), request.RequestUri);
+        Assert.Equal(OpenSrsHosts.Test, request.RequestUri);
         Assert.Equal("text/xml", request.Content!.Headers.ContentType!.MediaType);
         Assert.Equal("example-reseller", request.Headers.GetValues("X-Username").Single());
         Assert.Equal(
@@ -73,6 +77,8 @@ public sealed class OpenSrsApiClientTests
     [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.BadGateway)]
     [InlineData(HttpStatusCode.Found)]
+    [InlineData(HttpStatusCode.TemporaryRedirect)]
+    [InlineData(HttpStatusCode.PermanentRedirect)]
     [InlineData(HttpStatusCode.Unauthorized)]
     public async Task SendAsync_NotOk_ThrowsHttpStatus(HttpStatusCode status)
     {
@@ -112,23 +118,67 @@ public sealed class OpenSrsApiClientTests
         Assert.Equal(OpenSrsApiFailure.Malformed, failure.Failure);
     }
 
-    /// <summary>An answer larger than the limit is refused.</summary>
+    /// <summary>
+    /// An answer that declares more than the limit is refused before a byte of it is read: the stream fails at its
+    /// first read, so only the check of the declared length can end the call as malformed.
+    /// </summary>
     [Fact]
-    public async Task SendAsync_TooLarge_ThrowsMalformed()
+    public async Task SendAsync_DeclaredLengthOverTheLimit_ThrowsMalformedWithoutReading()
     {
-        var declared = new DelegateHandler(_ =>
-        {
-            var response = new HttpResponseMessage(HttpStatusCode.OK)
+        var handler = new DelegateHandler(_ => Task.FromResult(
+            new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent(new string('a', OpenSrsLimits.MaxReplyBytes + 1)),
-            };
-            return Task.FromResult(response);
-        });
+                Content = new EndlessContent(OpenSrsLimits.MaxReplyBytes + 1L, 0),
+            }));
 
-        Assert.Equal(
-            OpenSrsApiFailure.Malformed,
-            (await Assert.ThrowsAsync<OpenSrsApiException>(
-                () => ClientOver(declared).SendAsync(Connection, Command, CancellationToken.None))).Failure);
+        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(
+            () => ClientOver(handler).SendAsync(Connection, Command, CancellationToken.None));
+
+        Assert.Equal(OpenSrsApiFailure.Malformed, failure.Failure);
+    }
+
+    /// <summary>
+    /// An answer with no declared length that never ends is cut at the limit: the stream fails if the client takes
+    /// more than one piece past the limit, so only the count of the bytes read can end the call as malformed.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_NoDeclaredLengthPastTheLimit_ThrowsMalformedAtTheLimit()
+    {
+        var handler = new DelegateHandler(_ => Task.FromResult(
+            new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new EndlessContent(null, OpenSrsLimits.MaxReplyBytes + (long)ChunkBytes),
+            }));
+
+        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(
+            () => ClientOver(handler).SendAsync(Connection, Command, CancellationToken.None));
+
+        Assert.Equal(OpenSrsApiFailure.Malformed, failure.Failure);
+    }
+
+    /// <summary>
+    /// An exchange that ended at a host that is not OpenSRS, because a redirect was followed, or in the clear, is a
+    /// failure whatever it answered: the headers and the body have been posted there already.
+    /// </summary>
+    /// <param name="address">The address the answer came from.</param>
+    [Theory]
+    [InlineData("https://elsewhere.example.test/")]
+    [InlineData("http://horizon.opensrs.net:55443/")]
+    [InlineData("https://horizon.opensrs.net@elsewhere.example.test/")]
+    public async Task SendAsync_AnsweredFromAnotherAddress_ThrowsRedirected(string address)
+    {
+        var handler = new DelegateHandler(_ => Task.FromResult(
+            new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(FakeOpenSrsServer.Reply(200, true, null), Encoding.UTF8, "text/xml"),
+                RequestMessage = new HttpRequestMessage(HttpMethod.Post, address),
+            }));
+
+        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(
+            () => ClientOver(handler).SendAsync(Connection, Command, CancellationToken.None));
+
+        Assert.Equal(OpenSrsApiFailure.Redirected, failure.Failure);
+        Assert.DoesNotContain("elsewhere", failure.Message, StringComparison.Ordinal);
     }
 
     /// <summary>

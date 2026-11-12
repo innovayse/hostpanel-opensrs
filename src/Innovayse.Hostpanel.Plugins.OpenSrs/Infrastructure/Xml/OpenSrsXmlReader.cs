@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
@@ -12,12 +11,22 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Infrastructure.Xml;
 /// nothing is ever loaded or expanded. Anything that is not a well formed document of the protocol is malformed, and no
 /// text of the document reaches an exception.
 /// </summary>
-internal static partial class OpenSrsXmlReader
+internal static class OpenSrsXmlReader
 {
-    /// <summary>
-    /// The group of the pattern that keeps the XML declaration while the document type declaration goes.
-    /// </summary>
-    private const string DeclarationReplacement = "${declaration}";
+    /// <summary>The start of an XML declaration.</summary>
+    private const string DeclarationStart = "<?xml";
+
+    /// <summary>The end of an XML declaration.</summary>
+    private const string DeclarationEnd = "?>";
+
+    /// <summary>The start of a document type declaration that names the envelope of the protocol.</summary>
+    private const string DoctypeStart = "<!DOCTYPE " + OpenSrsXmlNames.Envelope;
+
+    /// <summary>The keyword that introduces the system identifier of a document type declaration.</summary>
+    private const string SystemKeyword = "SYSTEM";
+
+    /// <summary>The character that ends a tag.</summary>
+    private const char TagEnd = '>';
 
     /// <summary>Reads an answer.</summary>
     /// <param name="text">The document.</param>
@@ -25,17 +34,7 @@ internal static partial class OpenSrsXmlReader
     /// <exception cref="OpenSrsApiException">The text is not a well formed document of the protocol.</exception>
     public static OpenSrsReply Read(string text)
     {
-        string withoutDoctype;
-        try
-        {
-            withoutDoctype = OpenSrsDoctype().Replace(text, DeclarationReplacement, 1);
-        }
-        catch (RegexMatchTimeoutException)
-        {
-            throw OpenSrsApiException.Malformed();
-        }
-
-        var document = Load(withoutDoctype);
+        var document = Load(WithoutDoctype(text));
         var block = document.Root is { } root && root.Name.LocalName == OpenSrsXmlNames.Envelope
             ? root.Element(OpenSrsXmlNames.Body)?.Element(OpenSrsXmlNames.DataBlock)
             : null;
@@ -67,16 +66,83 @@ internal static partial class OpenSrsXmlReader
     }
 
     /// <summary>
-    /// The document type declaration OpenSRS writes: <c>OPS_envelope</c>, optionally with its own system document, and
-    /// nothing else. A declaration with an internal subset does not match and is refused by the parser.
+    /// Takes off the document type declaration OpenSRS writes: <c>OPS_envelope</c>, optionally with its own system
+    /// document <c>ops.dtd</c>, and nothing else, after an optional XML declaration that stays. A declaration with an
+    /// internal subset, or any other text in its place, is left in the document for the parser to refuse. It is a plain
+    /// scan from the start of the text, so its time is bounded by the length of the document.
     /// </summary>
-    /// <returns>The pattern, which keeps the XML declaration in the group <c>declaration</c>.</returns>
-    [GeneratedRegex(
-        @"\A(?<declaration>\s*<\?xml[^>]*\?>)?\s*<!DOCTYPE OPS_envelope"
-        + @"(?:\s+SYSTEM\s+(?:'ops\.dtd'|""ops\.dtd""))?\s*>",
-        RegexOptions.CultureInvariant,
-        OpenSrsLimits.MatchTimeoutMilliseconds)]
-    private static partial Regex OpenSrsDoctype();
+    /// <param name="text">The document.</param>
+    /// <returns>The document without the declaration, or the text itself when it holds none of this form.</returns>
+    private static string WithoutDoctype(string text)
+    {
+        var position = SkipWhite(text, 0);
+        var kept = 0;
+        if (text.AsSpan(position).StartsWith(DeclarationStart, StringComparison.Ordinal))
+        {
+            var close = text.IndexOf(TagEnd, position);
+            if (close < position + DeclarationStart.Length + 1
+                || !text.AsSpan(0, close + 1).EndsWith(DeclarationEnd, StringComparison.Ordinal))
+            {
+                return text;
+            }
+
+            kept = close + 1;
+            position = SkipWhite(text, kept);
+        }
+
+        if (!text.AsSpan(position).StartsWith(DoctypeStart, StringComparison.Ordinal))
+        {
+            return text;
+        }
+
+        position = SkipSystemDocument(text, position + DoctypeStart.Length);
+        position = SkipWhite(text, position);
+        return position < text.Length && text[position] == TagEnd ? text[..kept] + text[(position + 1)..] : text;
+    }
+
+    /// <summary>Skips the optional <c>SYSTEM 'ops.dtd'</c> of a document type declaration, in either quote.</summary>
+    /// <param name="text">The document.</param>
+    /// <param name="position">Where the declaration continues after its name.</param>
+    /// <returns>The position after the system document, or the position itself when there is none.</returns>
+    private static int SkipSystemDocument(string text, int position)
+    {
+        var keyword = SkipWhite(text, position);
+        if (keyword == position || !text.AsSpan(keyword).StartsWith(SystemKeyword, StringComparison.Ordinal))
+        {
+            return position;
+        }
+
+        var name = SkipWhite(text, keyword + SystemKeyword.Length);
+        if (name == keyword + SystemKeyword.Length)
+        {
+            return position;
+        }
+
+        foreach (var quote in new[] { ''', '"' })
+        {
+            var quoted = quote + OpenSrsXmlNames.Dtd + quote;
+            if (text.AsSpan(name).StartsWith(quoted, StringComparison.Ordinal))
+            {
+                return name + quoted.Length;
+            }
+        }
+
+        return position;
+    }
+
+    /// <summary>Skips white space.</summary>
+    /// <param name="text">The document.</param>
+    /// <param name="position">Where to start.</param>
+    /// <returns>The position of the first character that is not white space, or the end of the text.</returns>
+    private static int SkipWhite(string text, int position)
+    {
+        while (position < text.Length && char.IsWhiteSpace(text[position]))
+        {
+            position++;
+        }
+
+        return position;
+    }
 
     /// <summary>Parses the text, with document type declarations prohibited.</summary>
     /// <param name="text">The document.</param>

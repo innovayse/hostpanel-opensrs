@@ -25,4 +25,7 @@ internal enum OpenSrsApiFailure
 
     /// <summary>The command holds data that XML cannot carry, so nothing was sent.</summary>
     InvalidRequest = 7,
+
+    /// <summary>The request was redirected to an address that is not a host of OpenSRS.</summary>
+    Redirected = 8,
 }

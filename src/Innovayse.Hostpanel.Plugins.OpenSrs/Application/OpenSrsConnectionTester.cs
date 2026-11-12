@@ -16,7 +16,10 @@ internal sealed class OpenSrsConnectionTester
     /// <summary>The port to OpenSRS.</summary>
     private readonly IOpenSrsApi _api;
 
-    /// <summary>Where the response code of a failed test is recorded.</summary>
+    /// <summary>
+    /// Where the response code of a failed test is recorded. It is the plugin's logger, which the base class hands over
+    /// as a non-generic <see cref="ILogger"/>, so the category stays the plugin's.
+    /// </summary>
     private readonly ILogger _logger;
 
     /// <summary>Initializes a new instance of the <see cref="OpenSrsConnectionTester"/> class.</summary>

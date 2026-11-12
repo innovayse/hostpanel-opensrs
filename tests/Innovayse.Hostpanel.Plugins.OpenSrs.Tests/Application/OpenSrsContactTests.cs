@@ -119,4 +119,38 @@ public sealed class OpenSrsContactTests
         await Assert.ThrowsAsync<OpenSrsApiException>(
             () => bare.Plugin.SetContactAsync(Change(changed), CancellationToken.None));
     }
+
+    /// <summary>
+    /// A contact that holds a character XML cannot carry is refused as an invalid contact and nothing is written.
+    /// </summary>
+    [Fact]
+    public async Task SetContact_ControlCharacter_IsRefusedWithoutWriting()
+    {
+        var harness = OpenSrsHarness.WithHeldDomain();
+
+        var result = await harness.Plugin.SetContactAsync(
+            Change(OpenSrsHarness.SampleContact with { FirstName = "Exa\u0007mple" }),
+            CancellationToken.None);
+
+        Assert.Equal(RegistrarRefusalReason.ContactInvalid, result.Reason);
+        Assert.Equal(0, harness.Server.Count("MODIFY"));
+    }
+
+    /// <summary>
+    /// Code 465 depends on the command and the published pages disagree about it, so a contact change answered with it
+    /// throws, and is not refused for good.
+    /// </summary>
+    [Fact]
+    public async Task SetContact_InvalidDataCode_Throws()
+    {
+        var harness = OpenSrsHarness.WithHeldDomain();
+        harness.Server.Override = request => request.Action == "MODIFY"
+            ? FakeAnswer.Ok(FakeOpenSrsServer.Reply(465, false, null))
+            : null;
+
+        await Assert.ThrowsAsync<OpenSrsApiException>(
+            () => harness.Plugin.SetContactAsync(
+                Change(OpenSrsHarness.SampleContact with { City = "Another City" }),
+                CancellationToken.None));
+    }
 }

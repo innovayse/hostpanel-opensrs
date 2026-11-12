@@ -15,11 +15,17 @@ internal sealed class OpenSrsTransferState
     /// Whether the domain can be transferred in, or <see langword="null"/> when the answer does not say.
     /// </param>
     /// <param name="status">The state of the latest transfer.</param>
-    private OpenSrsTransferState(bool supplierUnavailable, bool? transferable, OpenSrsTransferStatus status)
+    /// <param name="responseCode">The response code of the answer the state was read from.</param>
+    private OpenSrsTransferState(
+        bool supplierUnavailable,
+        bool? transferable,
+        OpenSrsTransferStatus status,
+        int responseCode)
     {
         SupplierUnavailable = supplierUnavailable;
         Transferable = transferable;
         Status = status;
+        ResponseCode = responseCode;
     }
 
     /// <summary>
@@ -34,6 +40,9 @@ internal sealed class OpenSrsTransferState
 
     /// <summary>Gets the state of the latest transfer of the domain.</summary>
     public OpenSrsTransferStatus Status { get; }
+
+    /// <summary>Gets the response code of the answer the state was read from, for a failure to report.</summary>
+    public int ResponseCode { get; }
 
     /// <summary>Gets a value that says a transfer is under way and not complete.</summary>
     public bool IsPending =>
@@ -71,6 +80,7 @@ internal sealed class OpenSrsTransferState
         return new OpenSrsTransferState(
             supplierUnavailable,
             OpenSrsFlags.Read(reply.Attributes.Text(OpenSrsKeys.Transferable)),
-            status.Value);
+            status.Value,
+            reply.ResponseCode);
     }
 }

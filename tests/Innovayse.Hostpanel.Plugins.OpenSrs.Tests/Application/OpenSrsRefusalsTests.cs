@@ -55,7 +55,8 @@ public sealed class OpenSrsRefusalsTests
     /// <summary>The codes of a refused contact change that have a clear meaning give their reason.</summary>
     /// <param name="code">The response code.</param>
     [Theory]
-    [InlineData(465)]
+    [InlineData(420)]
+    [InlineData(470)]
     [InlineData(599)]
     public void For_ContactWithClearCode_GivesContactInvalid(int code)
     {
@@ -64,13 +65,36 @@ public sealed class OpenSrsRefusalsTests
             OpenSrsRefusals.For(OpenSrsRefusalScope.Contact, Refusal(code)));
     }
 
-    /// <summary>Invalid data in a change of nameservers is an invalid nameserver.</summary>
-    [Fact]
-    public void For_NameserversWithInvalidData_GivesNameserverInvalid()
+    /// <summary>
+    /// Code 465 depends on the command, and the published pages disagree about it, so it is a clear refusal in no
+    /// scope: a wrong guess would block an order for good.
+    /// </summary>
+    /// <param name="scope">The kind of command.</param>
+    [Theory]
+    [InlineData(OpenSrsRefusalScope.Register)]
+    [InlineData(OpenSrsRefusalScope.Transfer)]
+    [InlineData(OpenSrsRefusalScope.Renew)]
+    [InlineData(OpenSrsRefusalScope.Contact)]
+    public void For_InvalidDataCodeInAnyScope_GivesNoReason(OpenSrsRefusalScope scope)
     {
-        Assert.Equal(
-            RegistrarRefusalReason.NameserverInvalid,
-            OpenSrsRefusals.For(OpenSrsRefusalScope.Nameservers, Refusal(465)));
+        Assert.Null(OpenSrsRefusals.For(scope, Refusal(465)));
+    }
+
+    /// <summary>
+    /// The reason can be chosen from a bare code, for an outcome reported inside a successful answer.
+    /// </summary>
+    [Fact]
+    public void For_BareCode_GivesTheReasonOfTheScope()
+    {
+        Assert.Equal(RegistrarRefusalReason.ContactInvalid, OpenSrsRefusals.For(OpenSrsRefusalScope.Contact, 420));
+        Assert.Null(OpenSrsRefusals.For(OpenSrsRefusalScope.Contact, 485));
+    }
+
+    /// <summary>A scope the plugin does not know is a fault of the caller, not a refusal.</summary>
+    [Fact]
+    public void For_UnknownScope_Throws()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => OpenSrsRefusals.For((OpenSrsRefusalScope)99, Refusal(420)));
     }
 
     /// <summary>A code that means something else in a registration, or no clear thing, gives no reason.</summary>
@@ -109,16 +133,6 @@ public sealed class OpenSrsRefusalsTests
     public void For_ContactWithOtherCode_GivesNoReason()
     {
         Assert.Null(OpenSrsRefusals.For(OpenSrsRefusalScope.Contact, Refusal(485)));
-    }
-
-    /// <summary>A code that is not the invalid data of a nameserver change gives no reason.</summary>
-    /// <param name="code">The response code.</param>
-    [Theory]
-    [InlineData(435)]
-    [InlineData(420)]
-    public void For_NameserversWithOtherCode_GivesNoReason(int code)
-    {
-        Assert.Null(OpenSrsRefusals.For(OpenSrsRefusalScope.Nameservers, Refusal(code)));
     }
 
     /// <summary>A successful answer is no refusal.</summary>

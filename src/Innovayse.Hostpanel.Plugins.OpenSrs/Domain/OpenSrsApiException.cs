@@ -1,4 +1,3 @@
-using System.Net;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
@@ -38,13 +37,26 @@ internal sealed class OpenSrsApiException : Exception
     }
 
     /// <summary>Builds the failure of an answer with an HTTP status other than 200.</summary>
-    /// <param name="status">The HTTP status.</param>
+    /// <param name="status">The HTTP status code.</param>
     /// <returns>The exception to throw.</returns>
-    public static OpenSrsApiException HttpStatus(HttpStatusCode status)
+    public static OpenSrsApiException HttpStatus(int status)
     {
         return new OpenSrsApiException(
             OpenSrsApiFailure.HttpStatus,
-            $"OpenSRS answered with HTTP status {(int)status}.",
+            $"OpenSRS answered with HTTP status {status}.",
+            null);
+    }
+
+    /// <summary>
+    /// Builds the failure of an exchange that ended at an address that is not a host of OpenSRS, because the request
+    /// was redirected. The address is not kept: it is chosen by whoever redirected.
+    /// </summary>
+    /// <returns>The exception to throw.</returns>
+    public static OpenSrsApiException Redirected()
+    {
+        return new OpenSrsApiException(
+            OpenSrsApiFailure.Redirected,
+            "The exchange with OpenSRS ended at an address that is not a host of OpenSRS.",
             null);
     }
 

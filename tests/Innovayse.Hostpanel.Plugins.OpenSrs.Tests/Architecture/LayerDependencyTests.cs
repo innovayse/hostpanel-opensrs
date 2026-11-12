@@ -36,20 +36,22 @@ public sealed class LayerDependencyTests
 
     /// <summary>Domain rules and value types never reach the other layers.</summary>
     [Fact]
-    public void Domain_DoesNotReferenceApplicationOrInfrastructure()
+    public void Domain_AllTypes_DoNotReferenceApplicationOrInfrastructure()
     {
         var offences = Offences(TypesIn("Domain"), Root + ".Application", Root + ".Infrastructure");
 
         Assert.Empty(offences);
     }
 
-    /// <summary>Domain stays free of HTTP, configuration and logging.</summary>
+    /// <summary>
+    /// Domain stays free of the network (HTTP and its status codes alike), configuration and logging.
+    /// </summary>
     [Fact]
-    public void Domain_DoesNotReferenceHttpConfigurationOrLogging()
+    public void Domain_AllTypes_DoNotReferenceTheNetworkConfigurationOrLogging()
     {
         var offences = Offences(
             TypesIn("Domain"),
-            "System.Net.Http",
+            "System.Net",
             "Microsoft.Extensions.Configuration",
             "Microsoft.Extensions.Logging");
 
@@ -60,7 +62,7 @@ public sealed class LayerDependencyTests
     /// Application talks to the outside only through its ports; the entry point alone composes Infrastructure.
     /// </summary>
     [Fact]
-    public void Application_DoesNotReferenceInfrastructure_ExceptTheEntryPoint()
+    public void Application_AllTypesButTheEntryPoint_DoNotReferenceInfrastructure()
     {
         var types = TypesIn("Application").Where(t => Outermost(t) != typeof(OpenSrsRegistrarPlugin));
 
@@ -71,7 +73,7 @@ public sealed class LayerDependencyTests
 
     /// <summary>Infrastructure implements the ports of Application and never reaches back to the entry point.</summary>
     [Fact]
-    public void Infrastructure_DoesNotReferenceTheEntryPoint()
+    public void Infrastructure_AllTypes_DoNotReferenceTheEntryPoint()
     {
         var offences = Offences(TypesIn("Infrastructure"), typeof(OpenSrsRegistrarPlugin).FullName!);
 
@@ -84,7 +86,7 @@ public sealed class LayerDependencyTests
     [InlineData("Domain")]
     [InlineData("Application")]
     [InlineData("Infrastructure")]
-    public void EveryLayer_HoldsTypes(string layer)
+    public void EveryLayer_Scanned_HoldsTypes(string layer)
     {
         Assert.NotEmpty(TypesIn(layer));
     }
@@ -93,7 +95,7 @@ public sealed class LayerDependencyTests
     /// No type of the plugin sits outside the three layer folders (types the compiler embeds are not the plugin's).
     /// </summary>
     [Fact]
-    public void EveryType_LivesInALayer()
+    public void EveryType_OfTheAssembly_LivesInALayer()
     {
         var stray = PluginAssembly.GetTypes()
             .Where(t => IsUnder(t.Namespace, Root))
@@ -294,7 +296,9 @@ public sealed class LayerDependencyTests
     }
 
     /// <summary>Lists the types a member, a field or a type named by a token stands for.</summary>
-    /// <param name="resolved">What the token resolved to, or <see langword="null"/> when it resolved to nothing.</param>
+    /// <param name="resolved">
+    /// What the token resolved to, or <see langword="null"/> when it resolved to nothing.
+    /// </param>
     /// <returns>The types the thing is made of.</returns>
     private static IEnumerable<Type> TypesOf(MemberInfo? resolved)
     {

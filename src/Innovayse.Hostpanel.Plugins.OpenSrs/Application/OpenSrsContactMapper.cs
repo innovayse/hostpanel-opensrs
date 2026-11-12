@@ -30,6 +30,30 @@ internal static class OpenSrsContactMapper
             .With(OpenSrsKeys.Country, contact.Country);
     }
 
+    /// <summary>
+    /// Tells whether every field of a contact can be sent. A field with a character XML cannot carry will never become
+    /// sendable, so the caller refuses it before it sends anything.
+    /// </summary>
+    /// <param name="contact">The contact of the host.</param>
+    /// <returns><see langword="true"/> when no field holds a character that cannot be sent.</returns>
+    public static bool IsSendable(RegistrarContact contact)
+    {
+        return new[]
+        {
+            contact.FirstName,
+            contact.LastName,
+            contact.Organization,
+            contact.Email,
+            contact.Phone,
+            contact.Address1,
+            contact.Address2,
+            contact.City,
+            contact.State,
+            contact.PostalCode,
+            contact.Country,
+        }.All(OpenSrsCharacters.IsCarriedByXml);
+    }
+
     /// <summary>Converts a contact of OpenSRS to the form of the host.</summary>
     /// <param name="owner">The contact in the form of OpenSRS.</param>
     /// <returns>The contact, or <see langword="null"/> when a field every contact has is missing.</returns>

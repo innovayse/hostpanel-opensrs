@@ -33,9 +33,6 @@ internal enum OpenSrsResponseCode
     /// <summary>The reseller account has too little balance for the order.</summary>
     InsufficientFunds = 440,
 
-    /// <summary>The data of the command was invalid, in a way that depends on the command.</summary>
-    InvalidData = 465,
-
     /// <summary>The contact format or type is not supported for the domain.</summary>
     ContactFormatInvalid = 470,
 

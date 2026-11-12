@@ -17,95 +17,99 @@ internal static class OpenSrsRefusals
     /// <returns>
     /// The reason, or <see langword="null"/> for a success and for a code without a clear meaning in the scope.
     /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException">The scope is not one of the plugin.</exception>
     public static RegistrarRefusalReason? For(OpenSrsRefusalScope scope, OpenSrsReply reply)
     {
-        if (reply.IsSuccess)
-        {
-            return null;
-        }
+        return reply.IsSuccess ? null : For(scope, reply.ResponseCode);
+    }
 
+    /// <summary>
+    /// Chooses the reason of a refusal from a response code alone, for an outcome OpenSRS reports per domain inside a
+    /// successful answer.
+    /// </summary>
+    /// <param name="scope">The kind of command that was refused.</param>
+    /// <param name="responseCode">The response code of the failed outcome.</param>
+    /// <returns>The reason, or <see langword="null"/> for a code without a clear meaning in the scope.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The scope is not one of the plugin.</exception>
+    public static RegistrarRefusalReason? For(OpenSrsRefusalScope scope, int responseCode)
+    {
+        var code = (OpenSrsResponseCode)responseCode;
         return scope switch
         {
-            OpenSrsRefusalScope.Register => Register(reply),
-            OpenSrsRefusalScope.Transfer => Transfer(reply),
-            OpenSrsRefusalScope.Renew => Renew(reply),
-            OpenSrsRefusalScope.Contact => reply.Is(OpenSrsResponseCode.InvalidData) || ContactCodes(reply)
-                ? RegistrarRefusalReason.ContactInvalid
-                : null,
-            OpenSrsRefusalScope.Nameservers => reply.Is(OpenSrsResponseCode.InvalidData)
-                ? RegistrarRefusalReason.NameserverInvalid
-                : null,
+            OpenSrsRefusalScope.Register => Register(code),
+            OpenSrsRefusalScope.Transfer => Transfer(code),
+            OpenSrsRefusalScope.Renew => Renew(code),
+            OpenSrsRefusalScope.Contact => ContactCodes(code) ? RegistrarRefusalReason.ContactInvalid : null,
             _ => throw new ArgumentOutOfRangeException(nameof(scope), scope, "Not a scope of the plugin."),
         };
     }
 
     /// <summary>Chooses the reason of a refused registration.</summary>
-    /// <param name="reply">The answer.</param>
+    /// <param name="code">The response code, which can be one the enumeration does not list.</param>
     /// <returns>The reason, or <see langword="null"/> for a code without a clear meaning.</returns>
-    private static RegistrarRefusalReason? Register(OpenSrsReply reply)
+    private static RegistrarRefusalReason? Register(OpenSrsResponseCode code)
     {
-        if (reply.Is(OpenSrsResponseCode.InsufficientFunds))
+        if (code == OpenSrsResponseCode.InsufficientFunds)
         {
             return RegistrarRefusalReason.InsufficientFunds;
         }
 
-        if (ContactCodes(reply))
+        if (ContactCodes(code))
         {
             return RegistrarRefusalReason.ContactInvalid;
         }
 
-        if (reply.Is(OpenSrsResponseCode.DomainAlreadyRegistered))
+        if (code == OpenSrsResponseCode.DomainAlreadyRegistered)
         {
             return RegistrarRefusalReason.DomainUnavailable;
         }
 
-        return reply.Is(OpenSrsResponseCode.TldNotServiced) ? RegistrarRefusalReason.TldNotSupported : null;
+        return code == OpenSrsResponseCode.TldNotServiced ? RegistrarRefusalReason.TldNotSupported : null;
     }
 
     /// <summary>Chooses the reason of a refused transfer in.</summary>
-    /// <param name="reply">The answer.</param>
+    /// <param name="code">The response code, which can be one the enumeration does not list.</param>
     /// <returns>The reason, or <see langword="null"/> for a code without a clear meaning.</returns>
-    private static RegistrarRefusalReason? Transfer(OpenSrsReply reply)
+    private static RegistrarRefusalReason? Transfer(OpenSrsResponseCode code)
     {
-        if (reply.Is(OpenSrsResponseCode.InsufficientFunds))
+        if (code == OpenSrsResponseCode.InsufficientFunds)
         {
             return RegistrarRefusalReason.InsufficientFunds;
         }
 
-        if (ContactCodes(reply))
+        if (ContactCodes(code))
         {
             return RegistrarRefusalReason.ContactInvalid;
         }
 
-        if (reply.IsAnyOf(OpenSrsResponseCode.DomainNotTransferable, OpenSrsResponseCode.TransferBlocked))
+        if (code is OpenSrsResponseCode.DomainNotTransferable or OpenSrsResponseCode.TransferBlocked)
         {
             return RegistrarRefusalReason.TransferNotAllowed;
         }
 
-        return reply.Is(OpenSrsResponseCode.TldNotServiced) ? RegistrarRefusalReason.TldNotSupported : null;
+        return code == OpenSrsResponseCode.TldNotServiced ? RegistrarRefusalReason.TldNotSupported : null;
     }
 
     /// <summary>Chooses the reason of a refused renewal.</summary>
-    /// <param name="reply">The answer.</param>
+    /// <param name="code">The response code, which can be one the enumeration does not list.</param>
     /// <returns>The reason, or <see langword="null"/> for a code without a clear meaning.</returns>
-    private static RegistrarRefusalReason? Renew(OpenSrsReply reply)
+    private static RegistrarRefusalReason? Renew(OpenSrsResponseCode code)
     {
-        if (reply.Is(OpenSrsResponseCode.InsufficientFunds))
+        if (code == OpenSrsResponseCode.InsufficientFunds)
         {
             return RegistrarRefusalReason.InsufficientFunds;
         }
 
-        return reply.Is(OpenSrsResponseCode.TldNotServiced) ? RegistrarRefusalReason.TldNotSupported : null;
+        return code == OpenSrsResponseCode.TldNotServiced ? RegistrarRefusalReason.TldNotSupported : null;
     }
 
-    /// <summary>Tells whether the code says the contact of an order was rejected.</summary>
-    /// <param name="reply">The answer.</param>
-    /// <returns><see langword="true"/> for a contact code that is not ambiguous in an order.</returns>
-    private static bool ContactCodes(OpenSrsReply reply)
+    /// <summary>Tells whether the code says the contact of a command was rejected.</summary>
+    /// <param name="code">The response code, which can be one the enumeration does not list.</param>
+    /// <returns><see langword="true"/> for a contact code that is not ambiguous.</returns>
+    private static bool ContactCodes(OpenSrsResponseCode code)
     {
-        return reply.IsAnyOf(
-            OpenSrsResponseCode.ContactRejected,
-            OpenSrsResponseCode.ContactFormatInvalid,
-            OpenSrsResponseCode.ContactCreationFailed);
+        return code is OpenSrsResponseCode.ContactRejected
+            or OpenSrsResponseCode.ContactFormatInvalid
+            or OpenSrsResponseCode.ContactCreationFailed;
     }
 }

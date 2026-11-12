@@ -21,9 +21,6 @@ internal static class OpenSrsLimits
     /// <summary>The most bytes of an answer the plugin reads before it refuses the answer as malformed.</summary>
     public const int MaxReplyBytes = 4 * 1024 * 1024;
 
-    /// <summary>The longest a pattern may take to match a document of an answer, in milliseconds.</summary>
-    public const int MatchTimeoutMilliseconds = 1000;
-
     /// <summary>The deepest nesting of values the plugin reads in an answer.</summary>
     public const int MaxValueDepth = 16;
 

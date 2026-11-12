@@ -35,7 +35,26 @@ public sealed class OpenSrsXmlReaderTests
 
         Assert.True(reply.IsSuccess);
         Assert.Equal(200, reply.ResponseCode);
-        Assert.Equal(0, reply.Attributes.Count);
+        Assert.Empty(reply.Attributes.Items);
+    }
+
+    /// <summary>
+    /// A document type declaration that is not exactly the one OpenSRS writes is left to the parser, which refuses it.
+    /// </summary>
+    /// <param name="prolog">The text in front of the envelope.</param>
+    [Theory]
+    [InlineData("<!DOCTYPE OPS_envelope SYSTEM 'other.dtd'>")]
+    [InlineData("<!DOCTYPE OPS_envelope SYSTEM'ops.dtd'>")]
+    [InlineData("<!DOCTYPE OPS_envelope SYSTEM 'ops.dtd\"'>")]
+    [InlineData("<!DOCTYPE OPS_envelopeX>")]
+    [InlineData("<!DOCTYPE OPS_envelope PUBLIC 'ops.dtd'>")]
+    [InlineData("<!DOCTYPE other>")]
+    [InlineData("<?xml version='1.0'<!DOCTYPE OPS_envelope>")]
+    public void Read_UnknownDoctype_IsMalformed(string prolog)
+    {
+        var failure = Assert.Throws<OpenSrsApiException>(() => OpenSrsXmlReader.Read(prolog + Envelope(Success)));
+
+        Assert.Equal(OpenSrsApiFailure.Malformed, failure.Failure);
     }
 
     /// <summary>
@@ -92,7 +111,7 @@ public sealed class OpenSrsXmlReaderTests
     {
         var reply = OpenSrsXmlReader.Read(Envelope(Success + "<item key=\"attributes\"></item>"));
 
-        Assert.Equal(0, reply.Attributes.Count);
+        Assert.Empty(reply.Attributes.Items);
     }
 
     /// <summary>Everything that is not a well formed answer of the protocol is malformed.</summary>

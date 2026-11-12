@@ -13,20 +13,22 @@ internal static class OpenSrsConnections
     /// </summary>
     /// <param name="account">The account of the call.</param>
     /// <returns>
-    /// The connection, or <see langword="null"/> when the account has no user name or key, or a saved address that is
-    /// not an https address of an OpenSRS host the account may use.
+    /// The connection, or <see langword="null"/> when the account has no user name or key, a user name that cannot be
+    /// the value of a header, or a saved address that is not an https address of an OpenSRS host the account may use.
     /// </returns>
     public static OpenSrsConnection? From(RegistrarConnection account)
     {
         var username = account.AccountName?.Trim();
         var key = account.ApiKey?.Trim();
-        if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(key))
+        if (string.IsNullOrEmpty(username)
+            || string.IsNullOrEmpty(key)
+            || !OpenSrsCharacters.IsPrintableAscii(username))
         {
             return null;
         }
 
         var endpoint = EndpointOf(account);
-        return endpoint is null ? null : new OpenSrsConnection(username, key, endpoint);
+        return endpoint is null ? null : new OpenSrsConnection(username, key, endpoint, account.TestMode);
     }
 
     /// <summary>Chooses the address of the API.</summary>
@@ -40,7 +42,6 @@ internal static class OpenSrsConnections
         }
 
         if (!Uri.TryCreate(account.ApiUrl.Trim(), UriKind.Absolute, out var custom)
-            || custom.Scheme != Uri.UriSchemeHttps
             || !OpenSrsHosts.Serves(custom, account.TestMode))
         {
             return null;

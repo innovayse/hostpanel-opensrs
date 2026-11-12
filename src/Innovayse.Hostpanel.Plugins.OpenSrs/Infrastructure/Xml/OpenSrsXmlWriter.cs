@@ -13,7 +13,13 @@ internal static class OpenSrsXmlWriter
     /// <summary>Writes a command.</summary>
     /// <param name="command">The command.</param>
     /// <returns>The document, without indentation, so the signature covers exactly what is sent.</returns>
-    /// <exception cref="OpenSrsApiException">The command holds a character that XML cannot carry.</exception>
+    /// <exception cref="OpenSrsApiException">
+    /// The command holds a character that XML cannot carry. The plugin refuses a contact or a nameserver with such a
+    /// character before it builds a command, so this is the last guard for the rest.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// A value is none of the three kinds of the protocol, which is a fault of the plugin and not of the input.
+    /// </exception>
     public static string Write(OpenSrsCommand command)
     {
         var builder = new StringBuilder(OpenSrsXmlNames.Declaration);

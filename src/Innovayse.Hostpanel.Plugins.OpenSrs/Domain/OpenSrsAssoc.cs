@@ -19,9 +19,6 @@ internal sealed class OpenSrsAssoc : OpenSrsValue
     /// <summary>Gets the items, in the order they were added.</summary>
     public IEnumerable<KeyValuePair<string, OpenSrsValue>> Items => _items;
 
-    /// <summary>Gets the number of items.</summary>
-    public int Count => _items.Count;
-
     /// <summary>Makes a copy with one item added, or replaced when the name is already there.</summary>
     /// <param name="key">The name of the item.</param>
     /// <param name="value">The value of the item.</param>

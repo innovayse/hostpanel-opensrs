@@ -13,15 +13,20 @@ public sealed class OpenSrsTransferTests
 
     /// <summary>Builds the transfer every test sends.</summary>
     /// <param name="name">The name.</param>
+    /// <param name="eppCode">The authorization code, or <see langword="null"/> for the code of the tests.</param>
+    /// <param name="contact">The contact, or <see langword="null"/> for the sample.</param>
     /// <returns>The context.</returns>
-    private static RegistrarTransferContext Context(string name = "moved.example")
+    private static RegistrarTransferContext Context(
+        string name = "moved.example",
+        string? eppCode = null,
+        RegistrarContact? contact = null)
     {
         return new RegistrarTransferContext(
             OpenSrsHarness.Connection(),
             name,
-            EppCode,
+            eppCode ?? EppCode,
             true,
-            OpenSrsHarness.SampleContact);
+            contact ?? OpenSrsHarness.SampleContact);
     }
 
     /// <summary>
@@ -156,5 +161,23 @@ public sealed class OpenSrsTransferTests
         Assert.Equal(
             FakeOpenSrsServer.Username,
             harness.Server.Requests.Single(request => request.Action == "CANCEL_TRANSFER").Attributes.Text("reseller"));
+    }
+
+    /// <summary>
+    /// A contact or an authorization code that holds a character XML cannot carry is refused before anything is sent.
+    /// </summary>
+    [Fact]
+    public async Task Transfer_UnsendableInput_IsRefusedWithoutSending()
+    {
+        var harness = new OpenSrsHarness(new FakeOpenSrsServer());
+        var badContact = Context(contact: OpenSrsHarness.SampleContact with { Phone = "+1\u0007" });
+        var badCode = Context(eppCode: "CODE\u0007");
+
+        var contact = await harness.Plugin.TransferAsync(badContact, CancellationToken.None);
+        var code = await harness.Plugin.TransferAsync(badCode, CancellationToken.None);
+
+        Assert.Equal(RegistrarRefusalReason.ContactInvalid, contact.Reason);
+        Assert.Equal(RegistrarRefusalReason.TransferNotAllowed, code.Reason);
+        Assert.Empty(harness.Server.Requests);
     }
 }

@@ -1,5 +1,7 @@
 using Hostpanel.Sdk.Plugins.Enums;
 using Hostpanel.Sdk.Plugins.Registrar;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Application;
@@ -54,8 +56,7 @@ public sealed class OpenSrsSettingsTests
     }
 
     /// <summary>
-    /// An empty list or a blank entry is refused before anything is written, and a name OpenSRS rejects is refused with
-    /// that reason.
+    /// An empty list, a blank entry or an entry with a control character is refused before anything is written.
     /// </summary>
     [Fact]
     public async Task SetNameservers_InvalidList_IsRefused()
@@ -64,14 +65,32 @@ public sealed class OpenSrsSettingsTests
 
         var empty = await harness.Plugin.SetNameserversAsync(Servers(), CancellationToken.None);
         var blank = await harness.Plugin.SetNameserversAsync(Servers("ns1.example.test", " "), CancellationToken.None);
-        var rejected = await harness.Plugin.SetNameserversAsync(Servers("nodots"), CancellationToken.None);
+        var control = await harness.Plugin.SetNameserversAsync(
+            Servers("ns1\u0007.example.test"),
+            CancellationToken.None);
 
         Assert.Equal(RegistrarRefusalReason.NameserverInvalid, empty.Reason);
         Assert.Equal(RegistrarRefusalReason.NameserverInvalid, blank.Reason);
-        Assert.Equal(RegistrarRefusalReason.NameserverInvalid, rejected.Reason);
+        Assert.Equal(RegistrarRefusalReason.NameserverInvalid, control.Reason);
+        Assert.Equal(0, harness.Server.Count("ADVANCED_UPDATE_NAMESERVERS"));
         Assert.Equal(
             new[] { "ns1.example.test", "ns2.example.test" },
             harness.Server.Find(OpenSrsHarness.Held)!.Nameservers);
+    }
+
+    /// <summary>
+    /// A name OpenSRS rejects is answered with code 465, which depends on the command, so the change throws and the
+    /// host retries instead of the order being refused for good.
+    /// </summary>
+    [Fact]
+    public async Task SetNameservers_RejectedByOpenSrs_Throws()
+    {
+        var harness = OpenSrsHarness.WithHeldDomain();
+
+        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(
+            () => harness.Plugin.SetNameserversAsync(Servers("nodots"), CancellationToken.None));
+
+        Assert.Equal(OpenSrsApiFailure.Undecided, failure.Failure);
     }
 
     /// <summary>

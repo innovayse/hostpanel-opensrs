@@ -17,7 +17,4 @@ internal enum OpenSrsRefusalScope
 
     /// <summary>A change of the contact.</summary>
     Contact = 4,
-
-    /// <summary>A change of the nameservers.</summary>
-    Nameservers = 5,
 }

@@ -3,7 +3,8 @@ using Hostpanel.Sdk.Plugins.Provisioning;
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 
 /// <summary>
-/// The host's transport as the plugin sees it: a client with no base address, wired to a stand-in handler.
+/// The host's transport as the plugin sees it: a client with no base address, wired to a stand-in handler that names
+/// the request on every answer, as the network handler does.
 /// </summary>
 internal sealed class StubPanelTransport : IPanelTransport
 {
@@ -20,6 +21,6 @@ internal sealed class StubPanelTransport : IPanelTransport
     /// <inheritdoc/>
     public HttpClient CreateClient()
     {
-        return new HttpClient(_handler, disposeHandler: false);
+        return new HttpClient(new OriginHandler(_handler), disposeHandler: false);
     }
 }

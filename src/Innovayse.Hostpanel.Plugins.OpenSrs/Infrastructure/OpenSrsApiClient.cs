@@ -32,7 +32,10 @@ internal sealed class OpenSrsApiClient : IOpenSrsApi
     /// <summary>The host's door to the network; every request is sent on a client it creates.</summary>
     private readonly IPanelTransport _transport;
 
-    /// <summary>Where a failed exchange is recorded, by command and error type only.</summary>
+    /// <summary>
+    /// Where a failed exchange is recorded, by command and error type only. It is the plugin's logger, which the base
+    /// class hands over as a non-generic <see cref="ILogger"/>, so the category stays the plugin's.
+    /// </summary>
     private readonly ILogger _logger;
 
     /// <summary>Initializes a new instance of the <see cref="OpenSrsApiClient"/> class.</summary>
@@ -66,9 +69,18 @@ internal sealed class OpenSrsApiClient : IOpenSrsApi
             // The host owns the connection pool behind the client, so it is used for this one command and not disposed.
             var http = _transport.CreateClient();
             using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+
+            // A redirect the client followed has posted the headers and the body to another address already, so the
+            // answer is read only when it came from a host of OpenSRS, and the call fails otherwise.
+            if (response.RequestMessage?.RequestUri is not { } answeredFrom
+                || !OpenSrsHosts.Serves(answeredFrom, connection.TestMode))
+            {
+                throw OpenSrsApiException.Redirected();
+            }
+
             if (response.StatusCode != HttpStatusCode.OK)
             {
-                throw OpenSrsApiException.HttpStatus(response.StatusCode);
+                throw OpenSrsApiException.HttpStatus((int)response.StatusCode);
             }
 
             text = await ReadBoundedAsync(response.Content, ct);

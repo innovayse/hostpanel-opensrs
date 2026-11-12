@@ -9,7 +9,8 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 /// <param name="Username">The reseller user name.</param>
 /// <param name="Key">The reseller API key. Secret.</param>
 /// <param name="Endpoint">The absolute address of the API, always <c>https</c>.</param>
-internal sealed record OpenSrsConnection(string Username, string Key, Uri Endpoint)
+/// <param name="TestMode">Whether the account is in test mode, so it may reach the test API only.</param>
+internal sealed record OpenSrsConnection(string Username, string Key, Uri Endpoint, bool TestMode)
 {
     /// <summary>The text printed in place of a secret.</summary>
     private const string Mask = "***";
@@ -24,6 +25,7 @@ internal sealed record OpenSrsConnection(string Username, string Key, Uri Endpoi
         builder.Append("Username = ").Append(Mask);
         builder.Append(", Key = ").Append(Mask);
         builder.Append(", Endpoint = ").Append(Endpoint);
+        builder.Append(", TestMode = ").Append(TestMode);
         return true;
     }
 }

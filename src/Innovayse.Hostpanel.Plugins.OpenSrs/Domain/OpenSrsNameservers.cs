@@ -21,6 +21,21 @@ internal static class OpenSrsNameservers
     /// <returns>The names in the form of <see cref="Normalize(string)"/>.</returns>
     public static IReadOnlyList<string> Normalize(IEnumerable<string> names)
     {
-        return names.Select(name => Normalize(name)).ToList();
+        return names.Select(Normalize).ToList();
+    }
+
+    /// <summary>
+    /// Reads the nameservers an operation is asked to set: the names in the form of <see cref="Normalize(string)"/>,
+    /// every one of which must be a name that can be sent. One validation serves the registration and the change of
+    /// the nameservers, so neither lets an entry through that the other would refuse.
+    /// </summary>
+    /// <param name="names">The names the host handed over; an empty list asks for the defaults of OpenSRS.</param>
+    /// <returns>
+    /// The names in order, or <see langword="null"/> when one is blank or holds a character that cannot be sent.
+    /// </returns>
+    public static IReadOnlyList<string>? Wanted(IEnumerable<string> names)
+    {
+        var wanted = Normalize(names);
+        return wanted.All(name => name.Length > 0 && OpenSrsCharacters.IsCarriedByXml(name)) ? wanted : null;
     }
 }

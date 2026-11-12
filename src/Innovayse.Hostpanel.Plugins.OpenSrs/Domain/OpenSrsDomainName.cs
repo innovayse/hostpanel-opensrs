@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 
@@ -8,10 +7,13 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 /// a trailing dot, made of valid labels. It is also the reference the plugin gives the host for a domain, because
 /// OpenSRS addresses every domain by its name.
 /// </summary>
-internal sealed partial class OpenSrsDomainName
+internal sealed class OpenSrsDomainName
 {
     /// <summary>The character that separates the labels of a domain name.</summary>
     private const char LabelSeparator = '.';
+
+    /// <summary>The character a label may hold but may not start or end with.</summary>
+    private const char Hyphen = '-';
 
     /// <summary>The fewest labels of a domain name: a name and a top level domain.</summary>
     private const int MinLabels = 2;
@@ -59,7 +61,7 @@ internal sealed partial class OpenSrsDomainName
 
         foreach (var label in labels)
         {
-            if (label.Length > OpenSrsLimits.MaxLabelLength || !LabelPattern().IsMatch(label))
+            if (label.Length > OpenSrsLimits.MaxLabelLength || !IsLabel(label))
             {
                 return null;
             }
@@ -75,8 +77,17 @@ internal sealed partial class OpenSrsDomainName
         return Value;
     }
 
-    /// <summary>A label: letters, digits and hyphens, not starting or ending with a hyphen.</summary>
-    /// <returns>The pattern.</returns>
-    [GeneratedRegex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", RegexOptions.CultureInvariant)]
-    private static partial Regex LabelPattern();
+    /// <summary>
+    /// Tells whether a label is made of lower case letters, digits and hyphens, and neither starts nor ends with a
+    /// hyphen. It is a plain scan, so its time is bounded by the length of the label.
+    /// </summary>
+    /// <param name="label">The label, in lower case.</param>
+    /// <returns><see langword="true"/> for a valid label.</returns>
+    private static bool IsLabel(string label)
+    {
+        return label.Length > 0
+            && label[0] != Hyphen
+            && label[^1] != Hyphen
+            && label.All(character => character is >= 'a' and <= 'z' or >= '0' and <= '9' or Hyphen);
+    }
 }

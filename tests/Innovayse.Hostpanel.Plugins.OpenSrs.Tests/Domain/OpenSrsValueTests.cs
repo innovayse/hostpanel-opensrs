@@ -70,7 +70,8 @@ public sealed class OpenSrsValueTests
         var connection = new OpenSrsConnection(
             "person@example.test",
             "SYNTHETIC-KEY",
-            new Uri("https://api.example.test/"));
+            new Uri("https://api.example.test/"),
+            true);
 
         var text = connection.ToString();
 

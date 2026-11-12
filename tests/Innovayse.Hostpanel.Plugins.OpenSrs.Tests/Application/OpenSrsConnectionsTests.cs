@@ -69,6 +69,9 @@ public sealed class OpenSrsConnectionsTests
     [InlineData("https://horizon.opensrs.net.example.test/", true)]
     [InlineData("https://rr-n1-tor.opensrs.net@proxy.example.test/", false)]
     [InlineData("https://opensrs.net/", false)]
+    [InlineData("https://horizon.opensrs.net:55443/?next=https://proxy.example.test/", true)]
+    [InlineData("https://reseller:secret@horizon.opensrs.net:55443/", true)]
+    [InlineData("https://horizon.opensrs.net:55443/#proxy", true)]
     public void From_SavedAddressOfAnotherHost_IsNull(string apiUrl, bool testMode)
     {
         Assert.Null(OpenSrsConnections.From(Account(apiUrl, testMode)));
@@ -81,6 +84,31 @@ public sealed class OpenSrsConnectionsTests
     public void From_TestModeWithTheLiveAddress_IsNull()
     {
         Assert.Null(OpenSrsConnections.From(Account(OpenSrsHosts.Live.ToString(), true)));
+    }
+
+    /// <summary>
+    /// A user name that cannot be the value of a header is not configured, so no command is built for it and the call
+    /// ends as a refusal instead of a failure that repeats.
+    /// </summary>
+    /// <param name="user">The user name.</param>
+    [Theory]
+    [InlineData("user
+X-Other: 1")]
+    [InlineData("us	er")]
+    [InlineData("usér")]
+    public void From_UserNameThatIsNotAHeaderValue_IsNull(string user)
+    {
+        Assert.Null(OpenSrsConnections.From(new RegistrarConnection(user, "key", null, null, false)));
+    }
+
+    /// <summary>
+    /// The connection remembers whether the account is in test mode, to check where an answer came from.
+    /// </summary>
+    [Fact]
+    public void From_TestMode_IsKept()
+    {
+        Assert.True(OpenSrsConnections.From(Account(null, true))?.TestMode);
+        Assert.False(OpenSrsConnections.From(Account(null, false))?.TestMode);
     }
 
     /// <summary>Blanks around the user name and the key, as pasted into a form, are dropped.</summary>
