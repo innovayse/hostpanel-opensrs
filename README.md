@@ -80,7 +80,7 @@ Configured on the Integrations page after installing the plugin.
 |---|---|---|---|
 | `username` | text | yes | The reseller user name. |
 | `api_key` | secret | yes | The API key of the reseller account. Stored encrypted by the host and never logged. |
-| `api_url` | url | no | Leave empty for the OpenSRS API. Only an absolute `https` address of an OpenSRS host, with no user information, query or fragment, is accepted: the live API (`rr-n1-tor.opensrs.net`) or the test API (`horizon.opensrs.net`), so the contacts and authorization codes never go anywhere else. Any other address refuses the account as `AccessDenied`. |
+| `api_url` | url | no | Leave empty for the OpenSRS API. Only an absolute `https` address of an OpenSRS host on the port of its API (55443), with no user information, query or fragment, is accepted: the live API (`rr-n1-tor.opensrs.net`) or the test API (`horizon.opensrs.net`), so the contacts and authorization codes never go anywhere else. Any other address refuses the account as `AccessDenied`. |
 | `test_mode` | boolean | no | Sends every call to the OpenSRS test environment. A test mode account never reaches the live host, even when the saved address names it: such a call is refused as `AccessDenied`. |
 
 An account with no user name, no key or an unusable address is refused as `AccessDenied` and nothing is sent. The live
@@ -163,6 +163,9 @@ against a fake that follows the same reference. Confirm it on the OpenSRS test e
   every call fail as malformed.
 - **Where `domain` goes in a `get`.** The parameter table puts it in `attributes`, and some examples also put it at
   the top level. The plugin sends it in `attributes` only.
+- **Port.** The published reference gives port 55443 for both the live and the test API, and the plugin accepts that
+  port only, in a saved address and in the address an exchange ended at. A proxy in front of OpenSRS on another port is
+  refused as an address that is not an OpenSRS host.
 - **Response codes.** The plugin maps only the codes below, from the published list, where the meaning is clear for
   the kind of command: 440 insufficient funds; 420, 470 and 599 contact rejected; 485 domain taken (registration); 487
   and 552 transfer not allowed; 701 top level domain not serviced; 555 already renewed; 410 reseller not
@@ -207,7 +210,11 @@ against a fake that follows the same reference. Confirm it on the OpenSRS test e
   declares its length and for one that does not.
 - The host's client may follow a redirect, and a followed redirect has posted the headers and the body to the new
   address already. The plugin therefore reads an answer only when the exchange ended at an `https` address of an
-  OpenSRS host with no user information or query; otherwise the call fails without keeping the address.
+  OpenSRS host, on the port of its API, with no user information or query; otherwise the call fails without keeping
+  the address.
+- The plugin sets no timeout and reads no clock: the timeouts of the host's client apply. One that fires, or an I/O
+  error, while the answer is read ends the call as a transport failure that keeps no inner exception, and the host
+  retries.
 - Report vulnerabilities privately to Innovayse; do not open a public issue with credentials in it.
 
 ## Brand assets

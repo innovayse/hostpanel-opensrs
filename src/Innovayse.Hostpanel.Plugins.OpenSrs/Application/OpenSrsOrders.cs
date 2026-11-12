@@ -474,6 +474,7 @@ internal sealed class OpenSrsOrders
         switch (OpenSrsReplyReader.Registration(reply))
         {
             case OpenSrsRegistrationOutcome.Completed:
+            {
                 var held = await _directory.FindAsync(connection, name, ct);
                 if (held is not null)
                 {
@@ -484,17 +485,22 @@ internal sealed class OpenSrsOrders
                 return scope == OpenSrsRefusalScope.Transfer
                     ? ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(PendingOrder(name))
                     : throw OpenSrsApiException.Undecided(OpenSrsAction.SwRegister, reply.ResponseCode);
+            }
+
             case OpenSrsRegistrationOutcome.Pending:
                 return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Done(PendingOrder(name));
             case OpenSrsRegistrationOutcome.Queued:
                 throw OpenSrsApiException.Queued();
             case OpenSrsRegistrationOutcome.Rejected:
+            {
                 if (OpenSrsRefusals.For(scope, reply) is { } reason)
                 {
                     return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Refused(reason);
                 }
 
                 throw OpenSrsApiException.Undecided(OpenSrsAction.SwRegister, reply.ResponseCode);
+            }
+
             default:
                 throw OpenSrsApiException.Undecided(OpenSrsAction.SwRegister, reply.ResponseCode);
         }

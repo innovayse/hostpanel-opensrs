@@ -165,6 +165,7 @@ public sealed class OpenSrsApiClientTests
     [InlineData("https://elsewhere.example.test/")]
     [InlineData("http://horizon.opensrs.net:55443/")]
     [InlineData("https://horizon.opensrs.net@elsewhere.example.test/")]
+    [InlineData("https://horizon.opensrs.net:8443/")]
     public async Task SendAsync_AnsweredFromAnotherAddress_ThrowsRedirected(string address)
     {
         var handler = new DelegateHandler(_ => Task.FromResult(
@@ -198,6 +199,51 @@ public sealed class OpenSrsApiClientTests
         Assert.DoesNotContain(SecretKey, failure.ToString(), StringComparison.Ordinal);
         Assert.All(logger.Messages, line => Assert.DoesNotContain(SecretKey, line, StringComparison.Ordinal));
         Assert.Single(logger.Messages);
+    }
+
+    /// <summary>
+    /// A read of the body that fails with an I/O error is a transport failure that keeps neither the error nor its
+    /// text, and the log line holds no key.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_BodyReadFailsWithIoError_ThrowsTransportWithoutInnerException()
+    {
+        var failure = await FailedBodyReadAsync(new IOException("connection reset with " + SecretKey));
+
+        Assert.Equal(OpenSrsApiFailure.Transport, failure.Failure);
+        Assert.Null(failure.InnerException);
+        Assert.DoesNotContain(SecretKey, failure.ToString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A read of the body that runs into a timeout of the host's client, which reports it as a cancelled task though
+    /// the call was not cancelled, is a transport failure and not a cancellation, with no inner exception.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_BodyReadTimesOut_ThrowsTransportWithoutInnerException()
+    {
+        var failure = await FailedBodyReadAsync(new TaskCanceledException("timed out", new TimeoutException()));
+
+        Assert.Equal(OpenSrsApiFailure.Transport, failure.Failure);
+        Assert.Null(failure.InnerException);
+    }
+
+    /// <summary>Sends the command to a server that answers 200 and fails while its body is read.</summary>
+    /// <param name="error">The exception the read of the body throws.</param>
+    /// <returns>The failure the client throws.</returns>
+    private static async Task<OpenSrsApiException> FailedBodyReadAsync(Exception error)
+    {
+        var handler = new DelegateHandler(_ => Task.FromResult(
+            new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new FailingStream(error)) }));
+        var logger = new RecordingLogger();
+        var client = new OpenSrsApiClient(new StubPanelTransport(handler), logger);
+
+        var failure = await Assert.ThrowsAsync<OpenSrsApiException>(
+            () => client.SendAsync(Connection, Command, CancellationToken.None));
+
+        Assert.Single(logger.Messages);
+        Assert.All(logger.Messages, line => Assert.DoesNotContain(SecretKey, line, StringComparison.Ordinal));
+        return failure;
     }
 
     /// <summary>A cancelled call is cancelled, not a transport failure.</summary>

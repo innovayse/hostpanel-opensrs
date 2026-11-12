@@ -31,4 +31,29 @@ public sealed class OpenSrsHostsTests
     {
         Assert.False(OpenSrsHosts.Serves(new Uri(address), false));
     }
+
+    /// <summary>
+    /// A host of OpenSRS on a port other than the one of its API is not served, so a redirect to the same host on
+    /// another port is not taken for the API, whether the port is the default of https or not.
+    /// </summary>
+    /// <param name="address">The address.</param>
+    [Theory]
+    [InlineData("https://horizon.opensrs.net/")]
+    [InlineData("https://horizon.opensrs.net:8443/")]
+    [InlineData("https://rr-n1-tor.opensrs.net/")]
+    [InlineData("https://rr-n1-tor.opensrs.net:8443/")]
+    public void Serves_ApiHostOnAnotherPort_IsFalse(string address)
+    {
+        Assert.False(OpenSrsHosts.Serves(new Uri(address), false));
+    }
+
+    /// <summary>
+    /// A host of OpenSRS is served on the port of its API, whatever the case of its name and the path.
+    /// </summary>
+    [Fact]
+    public void Serves_ApiHostOnItsPort_IsTrueWhateverTheCaseAndPath()
+    {
+        Assert.True(OpenSrsHosts.Serves(new Uri("https://HORIZON.opensrs.net:55443/other"), true));
+        Assert.True(OpenSrsHosts.Serves(new Uri("https://rr-n1-tor.opensrs.net:55443/other"), false));
+    }
 }

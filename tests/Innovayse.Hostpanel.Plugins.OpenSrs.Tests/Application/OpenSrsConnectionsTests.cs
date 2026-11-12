@@ -37,7 +37,7 @@ public sealed class OpenSrsConnectionsTests
         Assert.Null(OpenSrsConnections.From(new RegistrarConnection(user, key, null, null, false)));
     }
 
-    /// <summary>A saved https address of an OpenSRS host is used, whatever the port and path.</summary>
+    /// <summary>A saved https address of an OpenSRS host on the port of its API is used, whatever the path.</summary>
     [Fact]
     public void From_SavedAddressOfAnOpenSrsHost_IsUsed()
     {
@@ -45,8 +45,8 @@ public sealed class OpenSrsConnectionsTests
             new Uri("https://rr-n1-tor.opensrs.net:55443/other"),
             OpenSrsConnections.From(Account("https://rr-n1-tor.opensrs.net:55443/other", false))?.Endpoint);
         Assert.Equal(
-            new Uri("https://HORIZON.opensrs.net/"),
-            OpenSrsConnections.From(Account("https://HORIZON.opensrs.net/", true))?.Endpoint);
+            new Uri("https://HORIZON.opensrs.net:55443/"),
+            OpenSrsConnections.From(Account("https://HORIZON.opensrs.net:55443/", true))?.Endpoint);
     }
 
     /// <summary>A saved address that is not https is not used.</summary>
@@ -72,6 +72,8 @@ public sealed class OpenSrsConnectionsTests
     [InlineData("https://horizon.opensrs.net:55443/?next=https://proxy.example.test/", true)]
     [InlineData("https://reseller:secret@horizon.opensrs.net:55443/", true)]
     [InlineData("https://horizon.opensrs.net:55443/#proxy", true)]
+    [InlineData("https://horizon.opensrs.net/", true)]
+    [InlineData("https://rr-n1-tor.opensrs.net:8443/", false)]
     public void From_SavedAddressOfAnotherHost_IsNull(string apiUrl, bool testMode)
     {
         Assert.Null(OpenSrsConnections.From(Account(apiUrl, testMode)));

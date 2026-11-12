@@ -190,6 +190,7 @@ internal static class OpenSrsXmlReader
         switch (element.Name.LocalName)
         {
             case OpenSrsXmlNames.Assoc:
+            {
                 var items = new Dictionary<string, OpenSrsValue>(StringComparer.Ordinal);
                 foreach (var item in element.Elements())
                 {
@@ -202,7 +203,10 @@ internal static class OpenSrsXmlReader
                 }
 
                 return new OpenSrsAssoc(items);
+            }
+
             case OpenSrsXmlNames.Array:
+            {
                 var values = new List<OpenSrsValue>();
                 foreach (var item in element.Elements())
                 {
@@ -215,6 +219,8 @@ internal static class OpenSrsXmlReader
                 }
 
                 return new OpenSrsList(values);
+            }
+
             case OpenSrsXmlNames.Scalar:
                 return new OpenSrsScalar(element.Value);
             default:

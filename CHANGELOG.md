@@ -6,6 +6,19 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- An address counts as an OpenSRS host only on the port of its API (55443), in a saved address and in the address an
+  exchange ended at, so a redirect to the same host on another port fails the call.
+- The case sections of the order outcome and of the XML value reader that declare a variable are wrapped in braces.
+
+### Added
+
+- Client tests for an I/O error and for a timeout while the body of an answer is read: both end as a transport failure
+  with no inner exception.
+- The README says that the host's timeouts apply and the plugin reads no clock, and records the port as verified
+  against the published reference.
+
 ## [1.0.0]
 
 The first release; the version in `plugin.json` and the project is 1.0.0, and the release tag is `v1.0.0`.
