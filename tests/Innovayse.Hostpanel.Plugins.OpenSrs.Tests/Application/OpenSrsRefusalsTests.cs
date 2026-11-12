@@ -69,15 +69,13 @@ public sealed class OpenSrsRefusalsTests
     /// Code 465 depends on the command, and the published pages disagree about it, so it is a clear refusal in no
     /// scope: a wrong guess would block an order for good.
     /// </summary>
-    /// <param name="scope">The kind of command.</param>
-    [Theory]
-    [InlineData(OpenSrsRefusalScope.Register)]
-    [InlineData(OpenSrsRefusalScope.Transfer)]
-    [InlineData(OpenSrsRefusalScope.Renew)]
-    [InlineData(OpenSrsRefusalScope.Contact)]
-    public void For_InvalidDataCodeInAnyScope_GivesNoReason(OpenSrsRefusalScope scope)
+    [Fact]
+    public void For_InvalidDataCodeInAnyScope_GivesNoReason()
     {
-        Assert.Null(OpenSrsRefusals.For(scope, Refusal(465)));
+        foreach (var scope in Enum.GetValues<OpenSrsRefusalScope>())
+        {
+            Assert.Null(OpenSrsRefusals.For(scope, Refusal(465)));
+        }
     }
 
     /// <summary>
