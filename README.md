@@ -9,9 +9,10 @@ manages domains through the OpenSRS reseller XML API. It is an external plugin: 
 references only the published `Hostpanel.Sdk` package and sends every request through the host's `IPanelTransport`.
 
 - Plugin id: `opensrs`, type `Registrar`, manifest version 2, capability `registrarOperations`.
-- SDK: `Hostpanel.Sdk` **3.7.0** from nuget.org, pinned in `Directory.Packages.props`. 3.6.0 was the first version with
+- SDK: `Hostpanel.Sdk` **3.10.0** from nuget.org, pinned in `Directory.Packages.props`. 3.6.0 was the first version with
   the registrar operations contract (`IRegistrarOperationsPlugin`); 3.7.0 adds the HTTP helper (`PluginHttp`) and the
-  secret mask (`SecretMask`) this plugin uses.
+  secret mask (`SecretMask`) this plugin uses. The plugin uses nothing that is new after 3.7.0, so it runs on any
+  host that reads 3.7.0 plugins; `minHostVersion` is 0.7.1, the first host release built on 3.10.0.
 - Target: `net8.0`.
 - License: proprietary, all rights reserved by Innovayse (see `LICENSE`).
 
@@ -37,6 +38,8 @@ after a lost answer finds the first attempt and answers `AlreadyApplied`.
 | Registrar lock | `GET` (`status`), `MODIFY` (`status`) | A top level domain without a lock is `NotSupported`; a lock that cannot be changed now is refused. |
 | Read the contact | `GET` (`all_info`) | The owner contact. |
 | Set the contact | `GET`, `MODIFY` (`contact_info`) | Writes the owner contact and the administrative and billing contacts with it, and reads the outcome OpenSRS reports for the domain, not only the outcome of the call. A contact with a character XML cannot carry is refused as `ContactInvalid` before anything is sent. |
+| Read the DNS records | `GET`, `GET_DNS_ZONE` | The records of the zone, with the zone itself as `@` and a TTL of 0, because OpenSRS keeps no TTL per record. A zone that holds a record type other than A, AAAA, CNAME, MX, SRV and TXT, or a record that lacks a field of its type, is not read: the call throws, so the zone is never written back without it. |
+| Add, update or delete a DNS record | `GET`, `GET_DNS_ZONE`, `SET_DNS_ZONE` | OpenSRS replaces the whole zone on a write, so the plugin reads the zone, changes it in memory and writes it back whole. A zone that is already as wanted is `AlreadyApplied` and is not written. An update names the old record by type, host, value and priority; a record found in neither form is `NotFound`. A record that does not fit its type (a blank value, a mail or service record without a priority, a service value that is not `weight port target`, a character XML cannot carry) is refused as `DnsRecordInvalid` before anything is sent, and a delegation (NS) record is `NotSupported`. A domain whose answer says `nameservers_ok` is 0 does not use the OpenSRS DNS nameservers, so a change would show nothing: it is refused as `Other` and the zone is not written. The service locator record keeps its weight and port in the value of the host, written `weight port target`. |
 | Test the connection | `GET_BALANCE` | Changes nothing. Wrong key: `AuthenticationFailed`. Anything else that fails: `Unreachable`. The version and the count are not known to OpenSRS' answer and stay empty. |
 
 ### Fail closed
@@ -63,12 +66,22 @@ repeat the call for ever:
 
 ### Not implemented
 
-- **DNS records** (read, add, update, delete) answer `NotSupported`. The OpenSRS zone commands carry no TTL per record
-  and replace the whole zone, so a safe read-modify-write needs the behaviour of a real zone checked first. The DNS
-  management switch (`IRegistrarDnsManagementPlugin`) is left out for the same reason: it is only useful with the
-  records.
+- **The DNS management switch** (`IRegistrarDnsManagementPlugin`, `CREATE_DNS_ZONE` and `DELETE_DNS_ZONE`) is left out:
+  the published reference does not say what a read of a domain without a zone answers, so the plugin cannot tell
+  "already switched on" from a failure without guessing. It needs the behaviour of the test environment first.
+- **Other zone commands** (`RESET_DNS_ZONE`, `FORCE_DNS_NAMESERVERS`) have no operation of the host to serve.
+- **Not exposed by the host yet** (needs a change of the SDK, tracked in innovayse/hostpanel-sdk#95): the transfer lists
+  (`GET_TRANSFERS_AWAY`, `GET_TRANSFERS_IN`), sending the authorization code by e-mail (`SEND_AUTHCODE`), the list of
+  domains by expiry date (`GET_DOMAINS_BY_EXPIREDATE`), nameserver objects for glue records, name suggestions, `REVOKE`,
+  the price list per top level domain (`GET_PRICE`), contacts per role and the extra attributes of country code domains,
+  hosted e-mail and the SSL trust service. They are separate OpenSRS products or have no operation in the contract.
+- **Registrant profile.** Each registration and transfer creates a new registrant profile with a random user name and
+  password that are never stored, so the client cannot sign in to the OpenSRS storefront with it, and two domains of one
+  client have two profiles. OpenSRS can link a new domain to the profile of an existing one (`reg_domain`), but the host
+  does not say which other domain the client holds at OpenSRS, so the plugin cannot reuse a profile. This is a limit of
+  the contract, not a choice of the plugin.
 - **The price list** answers `NotSupported`: OpenSRS prices one domain at a time (`GET_PRICE`) and has no list per top
-  level domain.
+  level domain, and the pricing context of the host carries no list of top level domains to price.
 - **E-mail forwarding** (`IRegistrarEmailForwardingPlugin`) and **WHOIS lookup** (`IRegistrarWhoisPlugin`) are not
   implemented: the OpenSRS domain API has no command for either, and the plugin does not fake one. The manifest lists
   only `registrarOperations`, which `PluginManifestTests` compares with the interfaces the class implements.
@@ -114,8 +127,10 @@ Layout:
 
 ```
 src/Innovayse.Hostpanel.Plugins.OpenSrs/
-  Domain/            domain names, the value tree of the protocol, commands, replies, response codes, limits, enums
-  Application/       OpenSrsRegistrarPlugin (the entry point), the operations it orchestrates, Interfaces/ (the port)
+  Domain/            pure rules of a registrar: domain names, dates, hosts, limits, the connection, enums
+  Application/       OpenSrsRegistrarPlugin (the entry point), the operations it orchestrates, Interfaces/ (the port),
+                     Protocol/ (the OpenSRS vocabulary: command and item names, the value tree, commands, the readers
+                     of answers, the characters XML can carry)
   Infrastructure/    OpenSrsApiClient, Xml/ (the document written and read, the signature)
   plugin.json        the manifest shipped in the package
   assets/icon.svg    the plugin icon named by "icon" in plugin.json
@@ -156,48 +171,79 @@ name and refuses to run without them.
 ## Assumptions to verify in the test environment
 
 The behaviour follows the published OpenSRS API reference (https://domains.opensrs.guide) and has been tested only
-against a fake that follows the same reference. Confirm it on the OpenSRS test environment before going live:
+against a fake that follows the same reference. Every item below was read again against that reference in November
+2026 and is marked with the result. **Checked** means the reference says it. **Unclear** means the reference is silent
+or contradicts itself. Nothing here was run against a live or test account (that needs credentials), so every item
+marked **Unclear** or **Verify** must be confirmed on the OpenSRS test environment before going live.
 
 - **Document type.** OpenSRS answers start with `<!DOCTYPE OPS_envelope SYSTEM 'ops.dtd'>`, and the reference shows
   three spellings of it. The parser prohibits every document type declaration; the plugin recognizes only these
   spellings, with no internal subset, and takes the declaration off the text first. A different declaration makes
-  every call fail as malformed.
+  every call fail as malformed. *Verify:* a live answer was not available.
 - **Where `domain` goes in a `get`.** The parameter table puts it in `attributes`, and some examples also put it at
-  the top level. The plugin sends it in `attributes` only.
+  the top level. The plugin sends it in `attributes` only. *Unclear:* the reference still shows both and does not say
+  which one is right.
 - **Port.** The published reference gives port 55443 for both the live and the test API, and the plugin accepts that
   port only, in a saved address and in the address an exchange ended at. A proxy in front of OpenSRS on another port is
-  refused as an address that is not an OpenSRS host.
+  refused as an address that is not an OpenSRS host. *Checked* earlier against the reference.
 - **Response codes.** The plugin maps only the codes below, from the published list, where the meaning is clear for
   the kind of command: 440 insufficient funds; 420, 470 and 599 contact rejected; 485 domain taken (registration); 487
   and 552 transfer not allowed; 701 top level domain not serviced; 555 already renewed; 410 reseller not
-  authenticated; 220 nothing to do. The code 465 is mapped in no scope: its meaning depends on the command, and the
-  renewal page lists "domain already renewed" as 465 while the code list says 555 (only 555 is trusted), so an answer
-  with 465 throws and the host retries. The code 480 is not mapped on a renewal, because a renewal runs only after
-  the domain was found. A wrong authorization code on a transfer has no code in the published list, so there is no
-  `EppCodeInvalid` refusal: such an answer throws. A wrong guess here turns a refusal into a thrown exception, never
-  into a false success.
+  authenticated; 220 nothing to do. *Checked:* the list gives every one of these codes the meaning used here, except
+  220, which the list does not contain; the page of the modify command documents it as "nothing to do, the auto renew
+  mode is already the same". The code 465 is mapped in no scope: its meaning depends on the command (the list calls it
+  invalid data, with nameserver and address examples), and the renewal page lists "domain already renewed" as 465 while
+  the code list says 555 (only 555 is trusted), so an answer with 465 throws and the host retries. The code 480 is not
+  mapped on a renewal, because a renewal runs only after the domain was found. A wrong authorization code on a transfer
+  has no code in the published list, so there is no `EppCodeInvalid` refusal: such an answer throws. A wrong guess here
+  turns a refusal into a thrown exception, never into a false success. *Unclear:* the code of a wrong authorization
+  code and the codes of a refused zone write are not in the list.
 - **A domain that is not the reseller's** answers `all_info` with `sponsoring_rsp` 0, or one of the codes 480 or 701.
+  *Checked:* `sponsoring_rsp` is an item of `all_info`, and 480 is "not found or not owned". *Verify:* the answer for a
+  domain of another reseller.
 - **Times.** OpenSRS does not state the time zone of `expiredate`; it is read as UTC. The renewal check compares dates
-  the plugin itself read, so a constant offset does not break it.
+  the plugin itself read, so a constant offset does not break it. *Checked:* the reference gives the format
+  `YYYY-MM-DD HH24:MM:SS` and no time zone.
 - **Contacts.** Phone numbers, countries and states are passed on as the host stores them; OpenSRS judges the formats
   (420 when the phone number is wrong). OpenSRS wants `+<country code>.<number>`. A contact change is also applied to
-  the administrative and billing contacts, and a transfer sets `change_contact` so the contact is applied when it
-  completes.
-- **Registrant profiles.** Each registration and transfer sends a random `reg_username` and `reg_password` (20
-  characters of letters and digits for the password) and uses the reseller's own technical contact
-  (`custom_tech_contact` 0).
+  the administrative and billing contacts (`also_apply_to`), and a transfer sets `change_contact` so the contact is
+  applied when it completes. *Checked:* `contact_set`, `also_apply_to` and `affect_domains` are as the modify page
+  describes them. *Verify:* the phone format and `change_contact` on a transfer.
+- **Registrant profiles.** Each registration and transfer sends a random `reg_username` (16 letters and digits) and
+  `reg_password` (20 letters and digits) and uses the reseller's own technical contact (`custom_tech_contact` 0).
+  *Checked:* the reference takes 3 to 20 letters and digits for the user name, 10 to 20 characters for the password, and
+  `custom_tech_contact` 0 for the reseller's contact. See "Registrant profile" above for why a profile is not reused.
 - **Orders.** A pending order is recognized by the statuses `pending`, `waiting`, `pending_fax` and
   `ca_owner_approval` in `GET_ORDERS_BY_DOMAIN`, and counts only when its `type` is `new` (a registration) or
   `transfer`, and its `domain` is the domain asked about. A waiting order that lacks either item cannot be told from
   the one asked about, so the call throws. A registration answered with 250 or with `async_reason` is treated as
-  pending.
+  pending. *Verify:* the status words of an order list were not on a page the reference links.
 - **A pending registration.** The check on a pending order asks for the orders first, and asks `CHECK_TRANSFER` only
   when no order of the kind `new` or `transfer` waits. The plugin assumes `CHECK_TRANSFER` answers a success with a
   `status` for a domain that has no transfer. If OpenSRS answers an error code there, the poll of a domain that is
-  neither held nor ordered throws until the domain arrives.
+  neither held nor ordered throws until the domain arrives. *Verify.*
+- **WHOIS privacy and the lock.** *Checked:* the privacy state is one of enabled, disabled, enabling and disabling, and
+  a top level domain that does not allow privacy always answers disabled; the lock is changed with `lock_state` and
+  only while `can_modify` is true in the status query.
+- **Nameserver positions.** The plugin reads the position of a nameserver from `sort_order` in an answer and writes
+  `sortorder` in a command. *Unclear:* the reference calls the answer item `sort_order` in its text and shows
+  `sortorder` in its examples. A missing position keeps the order of the list, so the worst case is a list read in the
+  order OpenSRS sent it.
+- **DNS zone.** The plugin reads `records` as an associative array of lists by type (A, AAAA, CNAME, MX, SRV and TXT),
+  with `subdomain`, `ip_address`, `ipv6_address`, `hostname`, `text`, `priority`, `weight` and `port`, and
+  `nameservers_ok` as the flag that says the domain uses the OpenSRS DNS nameservers. *Checked:* these are the names on
+  the get and set pages of the zone commands. *Unclear:* the reference does not say whether the zone itself is an empty
+  `subdomain` (the plugin writes an empty one and reads an empty one or `@` as the zone itself); whether a zone with no
+  record answers an empty `records` or none (the plugin takes an empty array or an empty associative array for an empty
+  zone and throws on a missing item, so it can never rewrite a zone it did not read); whether other record types exist
+  in a zone (the plugin throws on any other type, so it never deletes one); whether a write replaces the whole zone (the
+  plugin assumes it, which is why it always writes the whole zone); and which response code a failed write has (the
+  call throws). The reference documents no TTL for a record, so the plugin reports 0 and discards the TTL of the host.
+  *Verify* all of this on the test environment before going live.
 - **Settings.** The setting keys `username`, `api_key`, `api_url` and `test_mode` are mapped by the host to the account
   name, the key, the address and the test mode of `RegistrarConnection`. The mapping lives in the host and was not
   available while this plugin was written. The `ClientIp` member is not used: OpenSRS takes no address in the request.
+  *Verify* on a host.
 
 ## Security
 

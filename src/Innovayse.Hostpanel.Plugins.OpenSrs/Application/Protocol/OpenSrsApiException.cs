@@ -1,6 +1,6 @@
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
-namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 
 /// <summary>
 /// A call to OpenSRS whose outcome the plugin does not know. The host treats it as an unfinished operation and retries

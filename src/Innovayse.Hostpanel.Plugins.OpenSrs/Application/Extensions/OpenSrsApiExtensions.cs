@@ -1,4 +1,5 @@
 using Innovayse.Hostpanel.Plugins.OpenSrs.Application.Interfaces;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application.Extensions;

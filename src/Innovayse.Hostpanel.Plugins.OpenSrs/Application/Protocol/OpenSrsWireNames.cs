@@ -1,6 +1,6 @@
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
-namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 
 /// <summary>
 /// The one table that maps the closed sets of the plugin to the words OpenSRS uses for them on the wire.
@@ -25,6 +25,8 @@ internal static class OpenSrsWireNames
             OpenSrsAction.GetBalance => "GET_BALANCE",
             OpenSrsAction.AdvancedUpdateNameservers => "ADVANCED_UPDATE_NAMESERVERS",
             OpenSrsAction.GetOrdersByDomain => "GET_ORDERS_BY_DOMAIN",
+            OpenSrsAction.GetDnsZone => "GET_DNS_ZONE",
+            OpenSrsAction.SetDnsZone => "SET_DNS_ZONE",
             _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Not a command of the plugin."),
         };
     }

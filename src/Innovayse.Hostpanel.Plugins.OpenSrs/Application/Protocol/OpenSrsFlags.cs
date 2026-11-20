@@ -1,4 +1,4 @@
-namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 
 /// <summary>Reads the flags of the OpenSRS XML API.</summary>
 internal static class OpenSrsFlags

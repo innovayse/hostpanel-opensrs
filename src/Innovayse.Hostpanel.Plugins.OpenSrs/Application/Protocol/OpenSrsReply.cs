@@ -1,6 +1,6 @@
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
-namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 
 /// <summary>
 /// What OpenSRS answered to a command. The answer carries a text too; the plugin never reads it, because the text can

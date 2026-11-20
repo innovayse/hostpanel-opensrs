@@ -1,6 +1,10 @@
+using Hostpanel.Sdk.Plugins.Http;
 using Hostpanel.Sdk.Plugins.Registrar;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Application;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Infrastructure;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 
@@ -54,6 +58,25 @@ internal sealed class OpenSrsHarness
         var server = new FakeOpenSrsServer();
         server.AddDomain(Held);
         return new OpenSrsHarness(server);
+    }
+
+    /// <summary>Builds the real API client over a fake OpenSRS, as the plugin builds it over the host's transport.</summary>
+    /// <param name="server">The fake OpenSRS.</param>
+    /// <returns>The client.</returns>
+    public static OpenSrsApiClient Api(FakeOpenSrsServer server)
+    {
+        return new OpenSrsApiClient(
+            new StubPanelTransport(server),
+            new PluginHttp(TimeProvider.System),
+            NullLogger.Instance);
+    }
+
+    /// <summary>Builds the connection the plugin resolves from the account of <see cref="Connection"/>.</summary>
+    /// <returns>The connection to the test API.</returns>
+    public static OpenSrsConnection ResolvedConnection()
+    {
+        return OpenSrsConnections.From(Connection())
+            ?? throw new InvalidOperationException("The sample account is usable.");
     }
 
     /// <summary>Builds the account the host sends with a call.</summary>

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using Hostpanel.Sdk.Plugins.Http;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Infrastructure;

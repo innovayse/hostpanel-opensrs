@@ -13,7 +13,8 @@ code, in the same change.
 
 | Folder | Tests | Against |
 |---|---|---|
-| `Domain/` | every rule and value type: domain names, the value tree, commands, replies, refusal codes | nothing, pure |
+| `Domain/` | every pure rule and value type: domain names, dates, hosts, limits | nothing, pure |
+| `Application/Protocol/` | the vendor's vocabulary: the value tree, commands, replies, readers of answers | nothing, pure |
 | `Application/` | the plugin through its public surface, with the `RegistrarContract` checks of the SDK, the fail closed rules and the secrets rules | a stateful fake of the vendor behind a fake HTTP handler |
 | `Infrastructure/` | the API client: signing, escaping, what a failure reveals, parsing of vendor payloads | a fake HTTP handler |
 | `Architecture/` | the layer rules as assertions | the compiled assembly |

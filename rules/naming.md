@@ -13,9 +13,10 @@
 - **Types** are named for the vendor concept, prefixed with the plugin name where a bare name
   would be ambiguous (`<Name>DomainName`, `<Name>ApiClient`). The entry point is
   `<Name>RegistrarPlugin`.
-- **The vendor's message shapes** are plain value types in `Domain/` (the value tree and the reply the vendor
-  answers); only the serialisation of them to and from XML lives in `Infrastructure/`, so the rules about
-  commands and replies stay testable without HTTP.
+- **The vendor's message shapes** are plain value types in `Application/Protocol/` (the value tree, the commands and
+  the reply the vendor answers, with the names of its commands and items); only the serialisation of them to and from
+  XML lives in `Infrastructure/`, so the rules about commands and replies stay testable without HTTP. `Domain/` holds
+  only pure rules of a registrar and knows no wire name.
 - **Ports** are `I<Name>Api` and the like, in `Application/Interfaces/`.
 - **No `*Request` or `*Response` suffix** on a type that is not a vendor wire shape.
 - **Tests** are `Method_Scenario_Expectation`.

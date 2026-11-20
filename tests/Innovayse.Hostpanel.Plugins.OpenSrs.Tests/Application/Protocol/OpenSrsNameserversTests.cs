@@ -1,6 +1,6 @@
-using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 
-namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Domain;
+namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Application.Protocol;
 
 /// <summary>The one form of a nameserver name that the plugin compares and sends.</summary>
 public sealed class OpenSrsNameserversTests

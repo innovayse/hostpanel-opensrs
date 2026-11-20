@@ -1,7 +1,8 @@
+using Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
-namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Domain;
+namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Application.Protocol;
 
 /// <summary>The value tree of the protocol and the secrets it can hold.</summary>
 public sealed class OpenSrsValueTests

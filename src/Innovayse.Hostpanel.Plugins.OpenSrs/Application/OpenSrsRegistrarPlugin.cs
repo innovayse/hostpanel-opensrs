@@ -28,11 +28,15 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application;
 /// carrying out is never reported as done.
 /// </para>
 /// <para>
-/// <b>Not implemented.</b> The DNS zone records and the price list answer
-/// <see cref="PanelOperationOutcome.NotSupported"/>: OpenSRS keeps no TTL per record and has no list of prices per top
-/// level domain, and its zone call replaces the whole zone, which the plugin does not do blind. E-mail forwarding, the
-/// DNS management switch and the WHOIS lookup are separate optional interfaces that this plugin does not implement,
-/// because the OpenSRS domain API has no command for the first and the last, and the switch needs the records.
+/// <b>DNS records.</b> They are read and changed through the zone commands of OpenSRS, which keep no TTL per
+/// record and replace the whole zone, so every change reads the zone, changes it in memory and writes it back whole.
+/// </para>
+/// <para>
+/// <b>Not implemented.</b> The price list answers <see cref="PanelOperationOutcome.NotSupported"/>: OpenSRS has no list
+/// of prices per top level domain. E-mail forwarding, the DNS management switch and the WHOIS lookup are separate
+/// optional interfaces that this plugin does not implement: the OpenSRS domain API has no command for the first and
+/// the last, and the answer of the zone commands for a domain without a zone is not documented well enough to switch
+/// the service on or off without guessing.
 /// </para>
 /// </remarks>
 public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOperationsPlugin
@@ -48,6 +52,9 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
 
     /// <summary>The operations on the contact of a domain.</summary>
     private readonly OpenSrsContacts _contacts;
+
+    /// <summary>The operations on the records of the DNS zone of a domain.</summary>
+    private readonly OpenSrsDnsRecords _dns;
 
     /// <summary>The connection test.</summary>
     private readonly OpenSrsConnectionTester _tester;
@@ -73,6 +80,7 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
         _orders = new OpenSrsOrders(api, directory);
         _settings = new OpenSrsDomainSettings(api, gate);
         _contacts = new OpenSrsContacts(api, gate);
+        _dns = new OpenSrsDnsRecords(api, gate);
         _tester = new OpenSrsConnectionTester(api, Logger);
     }
 
@@ -208,7 +216,7 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return Task.FromResult(ValueResult<IReadOnlyList<RegistrarDnsRecord>, RegistrarRefusalReason>.NotSupported());
+        return _dns.GetAsync(context, ct);
     }
 
     /// <inheritdoc/>
@@ -217,7 +225,7 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return Task.FromResult(OperationResult<RegistrarRefusalReason>.NotSupported());
+        return _dns.AddAsync(context, ct);
     }
 
     /// <inheritdoc/>
@@ -226,7 +234,7 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return Task.FromResult(OperationResult<RegistrarRefusalReason>.NotSupported());
+        return _dns.UpdateAsync(context, ct);
     }
 
     /// <inheritdoc/>
@@ -235,7 +243,7 @@ public sealed class OpenSrsRegistrarPlugin : RegistrarProviderBase, IRegistrarOp
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return Task.FromResult(OperationResult<RegistrarRefusalReason>.NotSupported());
+        return _dns.DeleteAsync(context, ct);
     }
 
     /// <inheritdoc/>

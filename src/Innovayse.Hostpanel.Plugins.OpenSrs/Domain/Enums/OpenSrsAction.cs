@@ -34,4 +34,10 @@ internal enum OpenSrsAction
 
     /// <summary>Lists the orders placed for a domain.</summary>
     GetOrdersByDomain = 10,
+
+    /// <summary>Reads the records of the DNS zone OpenSRS hosts for a domain.</summary>
+    GetDnsZone = 11,
+
+    /// <summary>Replaces the records of the DNS zone OpenSRS hosts for a domain.</summary>
+    SetDnsZone = 12,
 }

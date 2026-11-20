@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Reflection.Emit;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Application;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Infrastructure.Xml;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 
@@ -44,14 +45,15 @@ public sealed class LayerDependencyTests
     }
 
     /// <summary>
-    /// Domain stays free of the network (HTTP and its status codes alike), configuration and logging.
+    /// Domain stays free of the network (HTTP and its status codes alike), XML, configuration and logging.
     /// </summary>
     [Fact]
-    public void Domain_AllTypes_DoNotReferenceTheNetworkConfigurationOrLogging()
+    public void Domain_AllTypes_DoNotReferenceTheNetworkXmlConfigurationOrLogging()
     {
         var offences = Offences(
             TypesIn("Domain"),
             "System.Net",
+            "System.Xml",
             "Microsoft.Extensions.Configuration",
             "Microsoft.Extensions.Logging");
 
@@ -78,6 +80,28 @@ public sealed class LayerDependencyTests
         var offences = Offences(TypesIn("Infrastructure"), typeof(OpenSrsRegistrarPlugin).FullName!);
 
         Assert.Empty(offences);
+    }
+
+    /// <summary>
+    /// The words of the OpenSRS wire (command and item names, the value tree, the readers of answers and the XML rules)
+    /// live in Application, under <c>Protocol</c>, and never in Domain, which keeps only the pure rules of a registrar.
+    /// </summary>
+    [Fact]
+    public void WireVocabulary_Types_LiveInTheProtocolFolderOfApplication()
+    {
+        var protocol = new[]
+        {
+            typeof(OpenSrsWireNames),
+            typeof(OpenSrsKeys),
+            typeof(OpenSrsCommands),
+            typeof(OpenSrsAssoc),
+            typeof(OpenSrsCharacters),
+        };
+
+        Assert.All(protocol, type => Assert.Equal(Root + ".Application.Protocol", type.Namespace));
+        Assert.DoesNotContain(
+            TypesIn("Domain"),
+            type => protocol.Select(wire => wire.Name).Contains(type.Name, StringComparer.Ordinal));
     }
 
     /// <summary>Every layer holds types, so the checks above cannot pass by looking at nothing.</summary>

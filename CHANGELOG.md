@@ -6,6 +6,36 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0]
+
+### Added
+
+- DNS records. The host can now read, add, update and delete the records of a domain's zone (A, AAAA, CNAME, MX, SRV and
+  TXT) through `GET_DNS_ZONE` and `SET_DNS_ZONE`. OpenSRS keeps no TTL per record and replaces the whole zone on a
+  write, so each change reads the zone, changes it in memory and writes it back whole, and a repeat is answered as
+  already applied without a write. A zone that holds a record type the plugin does not represent, or a record that
+  lacks a field, is not read, so a write can never delete what the plugin did not understand. A record that does not
+  fit its type is refused as `DnsRecordInvalid` before anything is sent, a delegation record is not supported, and a
+  domain that does not use the OpenSRS nameservers is refused because a change would show nothing.
+- Tests for the directory, the domain gate and the API helper, which had none of their own, and for the zone and the
+  DNS operations, including the repeat checks of the SDK.
+- The README lists what needs a change of the SDK (the transfer lists, the e-mail of the authorization code, the list of
+  domains by expiry date, glue records, name suggestions, revoke, the price list, contact roles, hosted e-mail and the
+  SSL trust service), and why the registrant profile of an order is not reused.
+
+### Changed
+
+- The OpenSRS vocabulary (command and item names, the value tree, the commands, the readers of answers and the rule for
+  characters XML can carry) moved from Domain to Application, under `Protocol`, so Domain keeps only the pure rules of a
+  registrar. The layer test now also keeps XML out of Domain and pins where the vocabulary lives.
+- Adopts `Hostpanel.Sdk` 3.10.0, pinned to `[3.10.0]`, and `minHostVersion` is 0.7.1, the first host release built on
+  it. The plugin uses nothing that is new after 3.7.0.
+- Every item under "Assumptions to verify in the test environment" in the README was read again against the published
+  reference and is marked as checked, unclear or still to verify. The reference shows two spellings of the nameserver
+  position (`sort_order` and `sortorder`) and still places `domain` of a `get` in two ways.
+- A priority of 0 on an A, AAAA, CNAME or TXT record means "no priority" and is accepted, as a missing one is, instead of
+  the record being refused as invalid.
+
 ## [1.0.1]
 
 ### Changed
