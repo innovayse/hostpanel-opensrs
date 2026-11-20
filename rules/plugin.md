@@ -12,11 +12,12 @@ is the `Hostpanel.Sdk` NuGet package, pinned to one released version in
 ```
 src/Innovayse.Hostpanel.Plugins.<Name>/
   plugin.json                  the manifest the host reads
-  Domain/                      pure rules and value types: domain names, the vendor's value tree, commands, replies, limits
+  Domain/                      pure rules and value types: domain names, dates, hosts, limits, the connection (no wire names, no XML)
     Enums/                     the enums, with explicit values where they are stored or sent
   Application/                 the entry point (<Name>RegistrarPlugin) and the behaviour it orchestrates
     Interfaces/                ports: the one call the plugin makes to the vendor, as I<Name>Api
     Extensions/                helpers on the ports, used by more than one operation
+    Protocol/                  the vendor's vocabulary: command and item names, the value tree, the commands built, the readers of answers
   Infrastructure/              everything that touches the outside world
     Xml/                       the vendor's XML, read and written, and the request signature
 tests/Innovayse.Hostpanel.Plugins.<Name>.Tests/   mirrors src/, plus Architecture/ and Support/

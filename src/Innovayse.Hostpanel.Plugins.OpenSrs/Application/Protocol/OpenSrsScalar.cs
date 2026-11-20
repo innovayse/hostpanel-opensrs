@@ -1,4 +1,4 @@
-namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 
 /// <summary>A text value.</summary>
 internal sealed class OpenSrsScalar : OpenSrsValue

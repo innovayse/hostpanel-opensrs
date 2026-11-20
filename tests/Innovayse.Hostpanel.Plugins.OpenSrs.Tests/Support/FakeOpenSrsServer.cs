@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Xml.Linq;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Application;
-using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support.Enums;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
@@ -190,6 +190,10 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
                 return Reply(200, true, OpenSrsAssoc.Empty.With("balance", "9000.01").With("hold_balance", "0.00"));
             case "GET_ORDERS_BY_DOMAIN":
                 return OrdersOf(name);
+            case "GET_DNS_ZONE":
+                return GetDnsZone(name);
+            case "SET_DNS_ZONE":
+                return SetDnsZone(name, request.Attributes);
             default:
                 return Reply(430, false, null);
         }
@@ -427,6 +431,45 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
 
         domain.Nameservers = assigned;
         return Reply(200, true, null);
+    }
+
+    /// <summary>Answers the read of a DNS zone.</summary>
+    /// <param name="name">The name.</param>
+    /// <returns>The answer.</returns>
+    private string GetDnsZone(string name)
+    {
+        if (!_domains.TryGetValue(name, out var domain))
+        {
+            return Reply(480, false, null);
+        }
+
+        return Reply(
+            200,
+            true,
+            OpenSrsAssoc.Empty.With("nameservers_ok", Flag(domain.DnsServed)).With("records", domain.DnsRecords));
+    }
+
+    /// <summary>Answers the replacement of a DNS zone, which replaces every record.</summary>
+    /// <param name="name">The name.</param>
+    /// <param name="attributes">The attributes.</param>
+    /// <returns>The answer.</returns>
+    private string SetDnsZone(string name, OpenSrsAssoc attributes)
+    {
+        if (!_domains.TryGetValue(name, out var domain))
+        {
+            return Reply(480, false, null);
+        }
+
+        if (attributes.Assoc("records") is not { } records)
+        {
+            return Reply(465, false, null);
+        }
+
+        domain.DnsRecords = records;
+        return Reply(
+            200,
+            true,
+            OpenSrsAssoc.Empty.With("nameservers_ok", Flag(domain.DnsServed)).With("records", records));
     }
 
     /// <summary>Answers the list of orders of a name.</summary>

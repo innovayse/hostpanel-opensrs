@@ -1,6 +1,6 @@
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
-namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 
 /// <summary>
 /// What a transfer check answers: whether the domain can be transferred in, and how a transfer under way stands.

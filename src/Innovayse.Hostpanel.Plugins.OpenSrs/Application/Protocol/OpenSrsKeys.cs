@@ -1,4 +1,4 @@
-namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 
 /// <summary>The names of the items and attributes of the OpenSRS XML API that the plugin writes or reads.</summary>
 internal static class OpenSrsKeys
@@ -215,4 +215,52 @@ internal static class OpenSrsKeys
 
     /// <summary>The answer item that holds the outcome per domain of a modification.</summary>
     public const string Details = "details";
+
+    /// <summary>The item that holds the records of a DNS zone, in a command and in an answer.</summary>
+    public const string Records = "records";
+
+    /// <summary>The answer item that says whether the domain uses the nameservers of the OpenSRS DNS service.</summary>
+    public const string NameserversOk = "nameservers_ok";
+
+    /// <summary>The name of a record inside the zone: empty for the zone itself.</summary>
+    public const string Subdomain = "subdomain";
+
+    /// <summary>The address of an A record.</summary>
+    public const string IpAddress = "ip_address";
+
+    /// <summary>The address of an AAAA record.</summary>
+    public const string Ipv6Address = "ipv6_address";
+
+    /// <summary>The target name of a CNAME, MX or SRV record.</summary>
+    public const string Hostname = "hostname";
+
+    /// <summary>The content of a TXT record.</summary>
+    public const string Text = "text";
+
+    /// <summary>The priority of an MX or SRV record.</summary>
+    public const string Priority = "priority";
+
+    /// <summary>The weight of an SRV record.</summary>
+    public const string Weight = "weight";
+
+    /// <summary>The port of an SRV record.</summary>
+    public const string Port = "port";
+
+    /// <summary>The type name of the records of an address, the key of the list that holds them in a zone.</summary>
+    public const string RecordA = "A";
+
+    /// <summary>The type name of the records of an IPv6 address.</summary>
+    public const string RecordAaaa = "AAAA";
+
+    /// <summary>The type name of the records of an alias.</summary>
+    public const string RecordCname = "CNAME";
+
+    /// <summary>The type name of the records of a mail exchanger.</summary>
+    public const string RecordMx = "MX";
+
+    /// <summary>The type name of the records of a service locator.</summary>
+    public const string RecordSrv = "SRV";
+
+    /// <summary>The type name of the records of a text.</summary>
+    public const string RecordTxt = "TXT";
 }

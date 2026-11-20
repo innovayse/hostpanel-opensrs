@@ -2,7 +2,7 @@
   <PropertyGroup>
     <AssemblyName>Innovayse.Hostpanel.Plugins.OpenSrs</AssemblyName>
     <RootNamespace>Innovayse.Hostpanel.Plugins.OpenSrs</RootNamespace>
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
     <Description>OpenSRS domain registrar plugin for Hostpanel: availability, registration, transfers, renewals and domain settings over the OpenSRS XML API.</Description>
   </PropertyGroup>
 

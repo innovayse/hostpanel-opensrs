@@ -1,4 +1,6 @@
-namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+
+namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 
 /// <summary>What the reseller holds about a domain, as the <c>all_info</c> answer reports it.</summary>
 internal sealed class OpenSrsDomainInfo

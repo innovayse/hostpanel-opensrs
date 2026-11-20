@@ -1,4 +1,4 @@
-namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 
 /// <summary>The words OpenSRS uses as values in its answers.</summary>
 internal static class OpenSrsTokens

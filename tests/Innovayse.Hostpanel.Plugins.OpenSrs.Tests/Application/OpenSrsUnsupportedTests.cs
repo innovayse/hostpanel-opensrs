@@ -9,8 +9,9 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Application;
 public sealed class OpenSrsUnsupportedTests
 {
     /// <summary>
-    /// The plugin implements the operations contract and none of the optional interfaces, because OpenSRS has no
-    /// command behind them.
+    /// The plugin implements the operations contract and none of the optional interfaces: OpenSRS has no command behind
+    /// e-mail forwarding and WHOIS lookup, and the DNS management switch is left out until the answer of the zone
+    /// commands for a domain without a zone is checked on the test environment.
     /// </summary>
     [Fact]
     public void Plugin_ByItsInterfaces_ImplementsOnlyTheOperationsContract()
@@ -21,35 +22,17 @@ public sealed class OpenSrsUnsupportedTests
         Assert.False(typeof(IRegistrarWhoisPlugin).IsAssignableFrom(typeof(OpenSrsRegistrarPlugin)));
     }
 
-    /// <summary>The DNS records and the price list answer not supported and ask OpenSRS nothing.</summary>
+    /// <summary>The price list answers not supported and asks OpenSRS nothing.</summary>
     [Fact]
-    public async Task DnsRecordsAndPricing_Asked_AreNotSupportedWithoutACall()
+    public async Task Pricing_Asked_IsNotSupportedWithoutACall()
     {
         var harness = OpenSrsHarness.WithHeldDomain();
-        var connection = OpenSrsHarness.Connection();
-        var domain = OpenSrsHarness.Domain();
-        var record = new RegistrarDnsRecord(null, RegistrarDnsRecordType.A, "@", "192.0.2.1", 300, null);
 
-        var outcomes = new[]
-        {
-            (await harness.Plugin.GetDnsRecordsAsync(
-                new RegistrarDomainContext(connection, domain),
-                CancellationToken.None)).Outcome,
-            (await harness.Plugin.AddDnsRecordAsync(
-                new RegistrarDnsRecordContext(connection, domain, record),
-                CancellationToken.None)).Outcome,
-            (await harness.Plugin.UpdateDnsRecordAsync(
-                new RegistrarDnsRecordUpdateContext(connection, domain, record, record with { Value = "192.0.2.2" }),
-                CancellationToken.None)).Outcome,
-            (await harness.Plugin.DeleteDnsRecordAsync(
-                new RegistrarDnsRecordRemovalContext(connection, domain, record),
-                CancellationToken.None)).Outcome,
-            (await harness.Plugin.GetTldPricingAsync(
-                new RegistrarPricingContext(connection),
-                CancellationToken.None)).Outcome,
-        };
+        var result = await harness.Plugin.GetTldPricingAsync(
+            new RegistrarPricingContext(OpenSrsHarness.Connection()),
+            CancellationToken.None);
 
-        Assert.All(outcomes, outcome => Assert.Equal(PanelOperationOutcome.NotSupported, outcome));
+        Assert.Equal(PanelOperationOutcome.NotSupported, result.Outcome);
         Assert.Empty(harness.Server.Requests);
     }
 

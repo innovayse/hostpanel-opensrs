@@ -1,6 +1,6 @@
 using Hostpanel.Sdk.Plugins.Enums;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Application;
-using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Application;

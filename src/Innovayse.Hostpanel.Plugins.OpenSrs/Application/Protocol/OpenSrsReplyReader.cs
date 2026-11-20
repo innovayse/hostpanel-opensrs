@@ -1,6 +1,7 @@
+using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
-namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 
 /// <summary>
 /// Classifies the answers of OpenSRS that need more than a flag. Every method answers from the response code and from

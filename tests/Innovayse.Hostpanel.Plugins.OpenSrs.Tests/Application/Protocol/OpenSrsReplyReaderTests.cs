@@ -1,7 +1,8 @@
+using Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
-namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Domain;
+namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Application.Protocol;
 
 /// <summary>
 /// How the answers that need more than a flag are classified: from the code and structured items, never from the text.

@@ -1,6 +1,6 @@
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
-namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 
 /// <summary>One command to OpenSRS: what to do, to which kind of object, with which attributes.</summary>
 /// <param name="Action">The command.</param>

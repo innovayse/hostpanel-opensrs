@@ -1,7 +1,8 @@
+using Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
-namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Domain;
+namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Application.Protocol;
 
 /// <summary>
 /// The commands the plugin builds carry what OpenSRS expects, named the way the API reference names it.
@@ -132,6 +133,40 @@ public sealed class OpenSrsCommandsTests
 
         Assert.Equal("assign", command.Attributes!.Text("op_type"));
         Assert.Equal(2, command.Attributes.List("assign_ns")!.Items.Count);
+    }
+
+    /// <summary>The read of a zone names the domain only.</summary>
+    [Fact]
+    public void GetDnsZone_Built_NamesTheDomainOnly()
+    {
+        var command = OpenSrsCommands.GetDnsZone(Name);
+
+        Assert.Equal(OpenSrsAction.GetDnsZone, command.Action);
+        Assert.Equal(OpenSrsObject.Domain, command.Target);
+        Assert.Equal("example.com", command.Attributes!.Text("domain"));
+        Assert.Single(command.Attributes.Items);
+    }
+
+    /// <summary>The write of a zone carries the domain and the records of the whole zone.</summary>
+    [Fact]
+    public void SetDnsZone_Built_CarriesTheRecords()
+    {
+        var records = OpenSrsAssoc.Empty.With("A", new OpenSrsList([]));
+
+        var command = OpenSrsCommands.SetDnsZone(Name, records);
+
+        Assert.Equal(OpenSrsAction.SetDnsZone, command.Action);
+        Assert.Equal("example.com", command.Attributes!.Text("domain"));
+        Assert.Same(records, command.Attributes.Assoc("records"));
+    }
+
+    /// <summary>The commands of the zone and of the order list are named the way the reference writes them.</summary>
+    [Fact]
+    public void WireNames_ZoneAndOrderCommands_AreTheNamesOfTheReference()
+    {
+        Assert.Equal("GET_DNS_ZONE", OpenSrsWireNames.For(OpenSrsAction.GetDnsZone));
+        Assert.Equal("SET_DNS_ZONE", OpenSrsWireNames.For(OpenSrsAction.SetDnsZone));
+        Assert.Equal("GET_ORDERS_BY_DOMAIN", OpenSrsWireNames.For(OpenSrsAction.GetOrdersByDomain));
     }
 
     /// <summary>The balance read takes no attributes.</summary>

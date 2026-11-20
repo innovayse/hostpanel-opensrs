@@ -1,4 +1,4 @@
-using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 
 namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Support;
 
@@ -37,4 +37,35 @@ internal sealed class FakeDomain
 
     /// <summary>Gets or sets the authorization code. Synthetic.</summary>
     public string AuthCode { get; set; } = "SYNTH-AUTH-7Q2X";
+
+    /// <summary>
+    /// Gets or sets a value that says the domain uses the nameservers of the OpenSRS DNS service, so its zone is the one
+    /// the world sees.
+    /// </summary>
+    public bool DnsServed { get; set; } = true;
+
+    /// <summary>Gets or sets the records of the DNS zone, by type, in the form of OpenSRS.</summary>
+    public OpenSrsAssoc DnsRecords { get; set; } = OpenSrsAssoc.Empty
+        .With(
+            "A",
+            new OpenSrsList(
+            [
+                OpenSrsAssoc.Empty.With("subdomain", string.Empty).With("ip_address", "192.0.2.10"),
+                OpenSrsAssoc.Empty.With("subdomain", "www").With("ip_address", "192.0.2.10"),
+            ]))
+        .With(
+            "MX",
+            new OpenSrsList(
+            [
+                OpenSrsAssoc.Empty
+                    .With("priority", "10")
+                    .With("subdomain", string.Empty)
+                    .With("hostname", "mail.example.test"),
+            ]))
+        .With(
+            "TXT",
+            new OpenSrsList(
+            [
+                OpenSrsAssoc.Empty.With("subdomain", string.Empty).With("text", "v=spf1 -all"),
+            ]));
 }

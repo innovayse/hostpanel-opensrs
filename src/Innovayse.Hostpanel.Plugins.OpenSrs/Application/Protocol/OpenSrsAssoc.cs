@@ -1,4 +1,4 @@
-namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 
 /// <summary>An associative array of values, by name. It never changes: <see cref="With"/> makes a copy.</summary>
 internal sealed class OpenSrsAssoc : OpenSrsValue

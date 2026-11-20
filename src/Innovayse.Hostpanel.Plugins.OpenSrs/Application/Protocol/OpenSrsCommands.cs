@@ -1,7 +1,8 @@
 using System.Globalization;
+using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
-namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
+namespace Innovayse.Hostpanel.Plugins.OpenSrs.Application.Protocol;
 
 /// <summary>
 /// Builds the commands the plugin sends to OpenSRS. It holds no logic of the plugin: it only names things the way
@@ -216,6 +217,29 @@ internal static class OpenSrsCommands
     public static OpenSrsCommand OrdersByDomain(OpenSrsDomainName domain)
     {
         return new OpenSrsCommand(OpenSrsAction.GetOrdersByDomain, OpenSrsObject.Domain, OnDomain(domain));
+    }
+
+    /// <summary>Builds the read of the DNS zone of a domain.</summary>
+    /// <param name="domain">The domain.</param>
+    /// <returns>The command.</returns>
+    public static OpenSrsCommand GetDnsZone(OpenSrsDomainName domain)
+    {
+        return new OpenSrsCommand(OpenSrsAction.GetDnsZone, OpenSrsObject.Domain, OnDomain(domain));
+    }
+
+    /// <summary>
+    /// Builds the replacement of the DNS zone of a domain. OpenSRS replaces every record with the ones sent, so the
+    /// caller sends the whole zone.
+    /// </summary>
+    /// <param name="domain">The domain.</param>
+    /// <param name="records">The records of the whole zone, by type, as <see cref="OpenSrsDnsZone"/> writes them.</param>
+    /// <returns>The command.</returns>
+    public static OpenSrsCommand SetDnsZone(OpenSrsDomainName domain, OpenSrsAssoc records)
+    {
+        return new OpenSrsCommand(
+            OpenSrsAction.SetDnsZone,
+            OpenSrsObject.Domain,
+            OnDomain(domain).With(OpenSrsKeys.Records, records));
     }
 
     /// <summary>Starts the attributes of a command that acts on one domain.</summary>
