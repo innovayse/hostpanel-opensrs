@@ -9,10 +9,11 @@ manages domains through the OpenSRS reseller XML API. It is an external plugin: 
 references only the published `Hostpanel.Sdk` package and sends every request through the host's `IPanelTransport`.
 
 - Plugin id: `opensrs`, type `Registrar`, manifest version 2, capability `registrarOperations`.
-- SDK: `Hostpanel.Sdk` **3.10.0** from nuget.org, pinned in `Directory.Packages.props`. 3.6.0 was the first version with
+- SDK: `Hostpanel.Sdk` **3.11.0** from nuget.org, pinned in `Directory.Packages.props`. 3.6.0 was the first version with
   the registrar operations contract (`IRegistrarOperationsPlugin`); 3.7.0 adds the HTTP helper (`PluginHttp`) and the
-  secret mask (`SecretMask`) this plugin uses. The plugin uses nothing that is new after 3.7.0, so it runs on any
-  host that reads 3.7.0 plugins; `minHostVersion` is 0.7.1, the first host release built on 3.10.0.
+  secret mask (`SecretMask`) this plugin uses. The code uses nothing that is new after 3.7.0. The manifest adds `connectionRole`
+  to the settings, a 3.11.0 manifest member that older hosts ignore, so `minHostVersion` stays at 0.7.1, the first host
+  release built on 3.10.0.
 - Target: `net8.0`.
 - License: proprietary, all rights reserved by Innovayse (see `LICENSE`).
 
@@ -240,10 +241,9 @@ marked **Unclear** or **Verify** must be confirmed on the OpenSRS test environme
   plugin assumes it, which is why it always writes the whole zone); and which response code a failed write has (the
   call throws). The reference documents no TTL for a record, so the plugin reports 0 and discards the TTL of the host.
   *Verify* all of this on the test environment before going live.
-- **Settings.** The setting keys `username`, `api_key`, `api_url` and `test_mode` are mapped by the host to the account
-  name, the key, the address and the test mode of `RegistrarConnection`. The mapping lives in the host and was not
-  available while this plugin was written. The `ClientIp` member is not used: OpenSRS takes no address in the request.
-  *Verify* on a host.
+- **Settings.** The host builds `RegistrarConnection` from the saved settings by the `connectionRole` each setting
+  declares in `plugin.json` (SDK 3.11.0): `username` is the `accountName`, `api_key` the `apiKey`, `api_url` the
+  `apiUrl` and `test_mode` the `testMode`. The `ClientIp` member is not used: OpenSRS takes no address in the request.
 
 ## Security
 
