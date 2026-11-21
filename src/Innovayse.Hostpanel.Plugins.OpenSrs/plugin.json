@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "opensrs",
   "name": "OpenSRS",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "Innovayse",
   "description": "Sells and manages domains through the OpenSRS reseller API: availability, registration, transfers, renewals, nameservers, contacts, locks, WHOIS privacy and DNS records.",
   "type": "Registrar",
@@ -25,6 +25,7 @@
   "settings": [
     {
       "key": "username",
+      "connectionRole": "accountName",
       "label": "setting.username",
       "type": "text",
       "required": true,
@@ -32,6 +33,7 @@
     },
     {
       "key": "api_key",
+      "connectionRole": "apiKey",
       "label": "setting.apiKey",
       "type": "secret",
       "required": true,
@@ -39,6 +41,7 @@
     },
     {
       "key": "api_url",
+      "connectionRole": "apiUrl",
       "label": "setting.apiUrl",
       "type": "url",
       "required": false,
@@ -46,6 +49,7 @@
     },
     {
       "key": "test_mode",
+      "connectionRole": "testMode",
       "label": "setting.testMode",
       "type": "boolean",
       "required": false,
