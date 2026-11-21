@@ -81,4 +81,21 @@ public sealed class OpenSrsAvailabilityTests
 
         Assert.Equal(OpenSrsApiFailure.Undecided, failure.Failure);
     }
+
+    /// <summary>A taken name says it is registered, and a premium name says only that it is not offered.</summary>
+    [Fact]
+    public async Task CheckAvailability_NotAvailable_SaysWhy()
+    {
+        var harness = OpenSrsHarness.WithHeldDomain();
+        harness.Server.TakenElsewhere.Add("other.example");
+        harness.Server.Premium.Add("premium.example");
+
+        var taken = await Ask(harness, "other.example");
+        var premium = await Ask(harness, "premium.example");
+        var free = await Ask(harness, "free.example");
+
+        Assert.Equal(RegistrarAvailabilityReason.Registered, taken.Value?.Reason);
+        Assert.Equal(RegistrarAvailabilityReason.Other, premium.Value?.Reason);
+        Assert.Null(free.Value?.Reason);
+    }
 }

@@ -60,10 +60,14 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
     /// <returns>The domain, to be adjusted.</returns>
     public FakeDomain AddDomain(string name)
     {
+        var sample = OpenSrsContactMapper.ToOpenSrs(OpenSrsHarness.SampleContact);
         var domain = new FakeDomain
         {
             Name = name,
-            Owner = OpenSrsContactMapper.ToOpenSrs(OpenSrsHarness.SampleContact),
+            ContactSet = OpenSrsAssoc.Empty
+                .With("owner", sample)
+                .With("admin", sample)
+                .With("billing", sample),
         };
         _domains[name] = domain;
         return domain;
@@ -256,7 +260,7 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
                         .With("auto_renew", Flag(domain.AutoRenew))
                         .With("let_expire", Flag(domain.LetExpire))
                         .With("nameserver_list", servers)
-                        .With("contact_set", OpenSrsAssoc.Empty.With("owner", domain.Owner)));
+                        .With("contact_set", domain.ContactSet));
             case "domain_auth_info":
                 return Reply(200, true, OpenSrsAssoc.Empty.With("domain_auth_info", domain.AuthCode));
             case "status":
@@ -303,7 +307,7 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
                 domain.Expires = domain.Expires.AddYears(years - 1);
                 domain.AutoRenew = attributes.Text("auto_renew") == "1";
                 domain.Privacy = attributes.Text("f_whois_privacy") == "1" ? "enabled" : "disabled";
-                domain.Owner = attributes.Assoc("contact_set")?.Assoc("owner") ?? OpenSrsAssoc.Empty;
+                domain.ContactSet = attributes.Assoc("contact_set") ?? OpenSrsAssoc.Empty;
                 if (attributes.List("nameserver_list") is { } servers)
                 {
                     domain.Nameservers = servers.Items
@@ -401,7 +405,7 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
                 domain.Privacy = attributes.Text("state") == "enable" ? "enabled" : "disabled";
                 return Reply(200, true, null);
             case "contact_info":
-                domain.Owner = attributes.Assoc("contact_set")?.Assoc("owner") ?? OpenSrsAssoc.Empty;
+                domain.ContactSet = attributes.Assoc("contact_set") ?? OpenSrsAssoc.Empty;
                 var details = OpenSrsAssoc.Empty.With(name, OpenSrsAssoc.Empty.With("response_code", "200"));
                 return Reply(200, true, OpenSrsAssoc.Empty.With("details", details));
             default:

@@ -18,13 +18,25 @@ internal sealed class OpenSrsDomainInfo
     /// <param name="owner">
     /// The contact of the owner in the form of OpenSRS, or <see langword="null"/> when the answer has none.
     /// </param>
+    /// <param name="admin">
+    /// The administrative contact in the form of OpenSRS, or <see langword="null"/> when the answer has none.
+    /// </param>
+    /// <param name="billing">
+    /// The billing contact in the form of OpenSRS, or <see langword="null"/> when the answer has none.
+    /// </param>
+    /// <param name="tech">
+    /// The technical contact in the form of OpenSRS, or <see langword="null"/> when the answer has none.
+    /// </param>
     public OpenSrsDomainInfo(
         bool isSponsored,
         DateTimeOffset? expiresAt,
         bool? autoRenew,
         bool? letExpire,
         IReadOnlyList<string> nameservers,
-        OpenSrsAssoc? owner)
+        OpenSrsAssoc? owner,
+        OpenSrsAssoc? admin,
+        OpenSrsAssoc? billing,
+        OpenSrsAssoc? tech)
     {
         IsSponsored = isSponsored;
         ExpiresAt = expiresAt;
@@ -32,6 +44,9 @@ internal sealed class OpenSrsDomainInfo
         LetExpire = letExpire;
         Nameservers = nameservers;
         Owner = owner;
+        Admin = admin;
+        Billing = billing;
+        Tech = tech;
     }
 
     /// <summary>
@@ -61,6 +76,24 @@ internal sealed class OpenSrsDomainInfo
     /// </summary>
     public OpenSrsAssoc? Owner { get; }
 
+    /// <summary>
+    /// Gets the administrative contact in the form of OpenSRS, or <see langword="null"/> when the answer has none.
+    /// Personal data.
+    /// </summary>
+    public OpenSrsAssoc? Admin { get; }
+
+    /// <summary>
+    /// Gets the billing contact in the form of OpenSRS, or <see langword="null"/> when the answer has none.
+    /// Personal data.
+    /// </summary>
+    public OpenSrsAssoc? Billing { get; }
+
+    /// <summary>
+    /// Gets the technical contact in the form of OpenSRS, or <see langword="null"/> when the answer has none.
+    /// Personal data.
+    /// </summary>
+    public OpenSrsAssoc? Tech { get; }
+
     /// <summary>Reads the answer to an <c>all_info</c> query.</summary>
     /// <param name="reply">The successful answer.</param>
     /// <returns>
@@ -82,7 +115,10 @@ internal sealed class OpenSrsDomainInfo
             OpenSrsFlags.Read(attributes.Text(OpenSrsKeys.AutoRenew)),
             OpenSrsFlags.Read(attributes.Text(OpenSrsKeys.LetExpire)),
             NameserversOf(attributes.List(OpenSrsKeys.NameserverList)),
-            contactSet?.Assoc(OpenSrsKeys.ContactOwner));
+            contactSet?.Assoc(OpenSrsKeys.ContactOwner),
+            contactSet?.Assoc(OpenSrsKeys.ContactAdmin),
+            contactSet?.Assoc(OpenSrsKeys.ContactBilling),
+            contactSet?.Assoc(OpenSrsKeys.ContactTech));
     }
 
     /// <summary>Prints the type only, because the contact is personal data.</summary>

@@ -99,8 +99,8 @@ internal static class OpenSrsKeys
     /// <summary>The billing contact.</summary>
     public const string ContactBilling = "billing";
 
-    /// <summary>The contact types a change of the owner also applies to.</summary>
-    public const string AlsoApplyTo = "also_apply_to";
+    /// <summary>The technical contact.</summary>
+    public const string ContactTech = "tech";
 
     /// <summary>The first name of a contact.</summary>
     public const string FirstName = "first_name";

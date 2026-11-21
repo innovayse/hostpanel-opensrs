@@ -290,4 +290,83 @@ public sealed class OpenSrsRegisterTests
         Assert.Equal(RegistrarRefusalReason.NameserverInvalid, result.Reason);
         Assert.Empty(harness.Server.Requests);
     }
+
+    /// <summary>
+    /// The contacts of the other roles are registered as given, the technical contact is used only because the host
+    /// sent one, and a role without a contact gets the registrant.
+    /// </summary>
+    [Fact]
+    public async Task Register_WithRoleContacts_SendsEveryRole()
+    {
+        var harness = new OpenSrsHarness(new FakeOpenSrsServer());
+        var context = Context() with
+        {
+            RoleContacts = new RegistrarRoleContacts(
+                OpenSrsHarness.SampleContact with { City = "Admin City" },
+                OpenSrsHarness.SampleContact with { City = "Tech City" },
+                null),
+        };
+
+        var result = await harness.Plugin.RegisterAsync(context, CancellationToken.None);
+
+        Assert.Equal(PanelOperationOutcome.Succeeded, result.Outcome);
+        var attributes = harness.Server.Requests.Single(request => request.Action == "SW_REGISTER").Attributes;
+        var set = attributes.Assoc("contact_set")!;
+        Assert.Equal("1", attributes.Text("custom_tech_contact"));
+        Assert.Equal("Admin City", set.Assoc("admin")!.Text("city"));
+        Assert.Equal("Tech City", set.Assoc("tech")!.Text("city"));
+        Assert.Equal(OpenSrsHarness.SampleContact.City, set.Assoc("billing")!.Text("city"));
+    }
+
+    /// <summary>Without a technical contact the technical contact of the reseller stays.</summary>
+    [Fact]
+    public async Task Register_WithoutTechnicalContact_KeepsTheResellersTechnicalContact()
+    {
+        var harness = new OpenSrsHarness(new FakeOpenSrsServer());
+
+        await harness.Plugin.RegisterAsync(Context(), CancellationToken.None);
+
+        var attributes = harness.Server.Requests.Single(request => request.Action == "SW_REGISTER").Attributes;
+        Assert.Equal("0", attributes.Text("custom_tech_contact"));
+        Assert.Null(attributes.Assoc("contact_set")!.Get("tech"));
+    }
+
+    /// <summary>A role contact that holds a character XML cannot carry is refused before anything is sent.</summary>
+    [Fact]
+    public async Task Register_RoleContactWithAControlCharacter_IsRefusedWithoutSending()
+    {
+        var harness = new OpenSrsHarness(new FakeOpenSrsServer());
+        var context = Context() with
+        {
+            RoleContacts = new RegistrarRoleContacts(
+                null,
+                OpenSrsHarness.SampleContact with { City = "Bad\u0007City" },
+                null),
+        };
+
+        var result = await harness.Plugin.RegisterAsync(context, CancellationToken.None);
+
+        Assert.Equal(RegistrarRefusalReason.ContactInvalid, result.Reason);
+        Assert.Empty(harness.Server.Requests);
+    }
+
+    /// <summary>
+    /// A registration that carries registry data the plugin does not send is refused before anything is sent, and is
+    /// never registered without it.
+    /// </summary>
+    [Fact]
+    public async Task Register_WithExtendedAttributes_IsRefusedWithoutSending()
+    {
+        var harness = new OpenSrsHarness(new FakeOpenSrsServer());
+        var context = Context() with
+        {
+            ExtendedAttributes = new Dictionary<string, string> { ["legal_type"] = "CCT" },
+        };
+
+        var result = await harness.Plugin.RegisterAsync(context, CancellationToken.None);
+
+        Assert.Equal(PanelOperationOutcome.Refused, result.Outcome);
+        Assert.Equal(RegistrarRefusalReason.Other, result.Reason);
+        Assert.Empty(harness.Server.Requests);
+    }
 }

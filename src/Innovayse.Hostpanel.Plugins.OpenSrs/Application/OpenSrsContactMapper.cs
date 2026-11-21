@@ -54,6 +54,37 @@ internal static class OpenSrsContactMapper
         }.All(OpenSrsCharacters.IsCarriedByXml);
     }
 
+    /// <summary>
+    /// Converts the registrant and the role contacts to the contact set OpenSRS takes. A role without a contact of its own
+    /// gets the registrant, except the technical role: without one the technical contact of the reseller stays.
+    /// </summary>
+    /// <param name="registrant">The registrant contact of the host.</param>
+    /// <param name="roles">The contacts of the other roles.</param>
+    /// <returns>The contact set in the form of OpenSRS.</returns>
+    public static OpenSrsContactSet ToContactSet(RegistrarContact registrant, RegistrarRoleContacts roles)
+    {
+        return new OpenSrsContactSet(
+            ToOpenSrs(registrant),
+            ToOpenSrs(roles.AdminOr(registrant)),
+            ToOpenSrs(roles.BillingOr(registrant)),
+            roles.Technical is { } tech ? ToOpenSrs(tech) : null);
+    }
+
+    /// <summary>
+    /// Tells whether every contact of a registrant and its role contacts can be sent, by the rule of
+    /// <see cref="IsSendable(RegistrarContact)"/>.
+    /// </summary>
+    /// <param name="registrant">The registrant contact of the host.</param>
+    /// <param name="roles">The contacts of the other roles.</param>
+    /// <returns><see langword="true"/> when no contact holds a character that cannot be sent.</returns>
+    public static bool IsSendable(RegistrarContact registrant, RegistrarRoleContacts roles)
+    {
+        return IsSendable(registrant)
+            && (roles.Admin is null || IsSendable(roles.Admin))
+            && (roles.Technical is null || IsSendable(roles.Technical))
+            && (roles.Billing is null || IsSendable(roles.Billing));
+    }
+
     /// <summary>Converts a contact of OpenSRS to the form of the host.</summary>
     /// <param name="owner">The contact in the form of OpenSRS.</param>
     /// <returns>The contact, or <see langword="null"/> when a field every contact has is missing.</returns>
@@ -107,6 +138,31 @@ internal static class OpenSrsContactMapper
             contact.State.Trim(),
             contact.PostalCode.Trim(),
             contact.Country.Trim());
+    }
+
+    /// <summary>Puts the role contacts in the form <see cref="Normalize(RegistrarContact)"/> gives a contact.</summary>
+    /// <param name="roles">The contacts of the roles.</param>
+    /// <returns>The normalized role contacts; a missing role stays missing.</returns>
+    public static RegistrarRoleContacts Normalize(RegistrarRoleContacts roles)
+    {
+        return new RegistrarRoleContacts(
+            roles.Admin is null ? null : Normalize(roles.Admin),
+            roles.Technical is null ? null : Normalize(roles.Technical),
+            roles.Billing is null ? null : Normalize(roles.Billing));
+    }
+
+    /// <summary>Tells whether the contact OpenSRS holds for a role is the one wanted.</summary>
+    /// <param name="wanted">The contact wanted, or <see langword="null"/> when the role is left as it is.</param>
+    /// <param name="held">The contact OpenSRS holds for the role in its form, or <see langword="null"/> when it holds none.</param>
+    /// <returns><see langword="true"/> when nothing is wanted or the held contact equals the wanted one.</returns>
+    public static bool IsHeld(RegistrarContact? wanted, OpenSrsAssoc? held)
+    {
+        if (wanted is null)
+        {
+            return true;
+        }
+
+        return held is not null && ToContact(held) is { } current && Normalize(current) == Normalize(wanted);
     }
 
     /// <summary>Reads an optional text of a contact.</summary>

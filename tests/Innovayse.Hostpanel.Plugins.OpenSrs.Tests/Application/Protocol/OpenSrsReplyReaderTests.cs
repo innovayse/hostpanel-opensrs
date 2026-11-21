@@ -203,7 +203,7 @@ public sealed class OpenSrsReplyReaderTests
     }
 
     /// <summary>
-    /// The all_info answer is read: nameservers in the order of their positions, lower case, and the owner contact.
+    /// The all_info answer is read: nameservers in the order of their positions, lower case, and the contact of every role.
     /// </summary>
     [Fact]
     public void DomainInfo_AllInfo_IsRead()
@@ -219,7 +219,12 @@ public sealed class OpenSrsReplyReaderTests
             .With("auto_renew", "1")
             .With("let_expire", "0")
             .With("nameserver_list", servers)
-            .With("contact_set", OpenSrsAssoc.Empty.With("owner", OpenSrsAssoc.Empty.With("first_name", "x")));
+            .With(
+                "contact_set",
+                OpenSrsAssoc.Empty
+                    .With("owner", OpenSrsAssoc.Empty.With("first_name", "x"))
+                    .With("admin", OpenSrsAssoc.Empty.With("first_name", "y"))
+                    .With("tech", OpenSrsAssoc.Empty.With("first_name", "z")));
 
         var info = OpenSrsDomainInfo.From(Reply(true, 200, attributes));
 
@@ -230,6 +235,9 @@ public sealed class OpenSrsReplyReaderTests
         Assert.False(info.LetExpire);
         Assert.Equal(new[] { "ns1.example.test", "ns2.example.test" }, info.Nameservers);
         Assert.NotNull(info.Owner);
+        Assert.NotNull(info.Admin);
+        Assert.Null(info.Billing);
+        Assert.NotNull(info.Tech);
         Assert.Null(OpenSrsDomainInfo.From(Reply(true, 200)));
     }
 }

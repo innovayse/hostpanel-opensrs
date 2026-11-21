@@ -6,6 +6,25 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0]
+
+### Added
+
+- Contacts per role. A registration, a transfer and a contact change now send the administrative, technical and billing
+  contacts the host provides. A role without a contact of its own gets the registrant, except the technical role: without
+  one the technical contact of the reseller stays, as before. A contact change writes every role and is answered as
+  already applied only when every role already holds the wanted contact.
+- The availability check now says why a name is not available: registered for a name that is taken, other for a premium
+  or waiting name.
+
+### Changed
+
+- A registration or a transfer that carries extended attributes is refused (`Other`) before anything is sent, because
+  the plugin does not send the registry data OpenSRS asks for per top level domain and would otherwise register without
+  it.
+- A contact change no longer uses `also_apply_to`: it sends the owner, administrative and billing contacts explicitly.
+- `minHostVersion` is 0.8.0, because the plugin now reads members that SDK 3.11.0 added.
+
 ## [1.2.0]
 
 ### Changed

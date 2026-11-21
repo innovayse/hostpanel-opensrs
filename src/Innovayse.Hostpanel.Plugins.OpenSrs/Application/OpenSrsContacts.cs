@@ -57,8 +57,11 @@ internal sealed class OpenSrsContacts
             ct);
     }
 
-    /// <summary>Replaces the owner contact of a domain, and the administrative and billing contacts with it.</summary>
-    /// <param name="context">The account, the domain and the contact.</param>
+    /// <summary>
+    /// Replaces the owner contact of a domain, and the administrative and billing contacts with it unless the host sent
+    /// contacts of their own, and the technical contact when the host sent one.
+    /// </summary>
+    /// <param name="context">The account, the domain, the contact and the contacts of the other roles.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Done, already that contact, or a refusal.</returns>
     /// <exception cref="OpenSrsApiException">The answer of OpenSRS cannot be classified.</exception>
@@ -71,21 +74,24 @@ internal sealed class OpenSrsContacts
             context.Domain,
             async held =>
             {
-                if (!OpenSrsContactMapper.IsSendable(context.Contact))
+                if (!OpenSrsContactMapper.IsSendable(context.Contact, context.RoleContacts))
                 {
                     return OperationResult<RegistrarRefusalReason>.Refused(RegistrarRefusalReason.ContactInvalid);
                 }
 
                 var wanted = OpenSrsContactMapper.Normalize(context.Contact);
-                if (held.Info.Owner is { } owner && OpenSrsContactMapper.ToContact(owner) is { } current
-                    && OpenSrsContactMapper.Normalize(current) == wanted)
+                var roles = OpenSrsContactMapper.Normalize(context.RoleContacts);
+                if (OpenSrsContactMapper.IsHeld(wanted, held.Info.Owner)
+                    && OpenSrsContactMapper.IsHeld(roles.AdminOr(wanted), held.Info.Admin)
+                    && OpenSrsContactMapper.IsHeld(roles.BillingOr(wanted), held.Info.Billing)
+                    && OpenSrsContactMapper.IsHeld(roles.Technical, held.Info.Tech))
                 {
                     return OperationResult<RegistrarRefusalReason>.AlreadyDone();
                 }
 
                 var reply = await _api.SendAsync(
                     held.Connection,
-                    OpenSrsCommands.SetContact(held.Name, OpenSrsContactMapper.ToOpenSrs(wanted)),
+                    OpenSrsCommands.SetContact(held.Name, OpenSrsContactMapper.ToContactSet(wanted, roles)),
                     ct);
                 return Judge(held, reply);
             },

@@ -38,7 +38,7 @@ internal static class OpenSrsCommands
     /// <param name="nameservers">
     /// The nameservers to delegate to, in order, or an empty list for the reseller's own.
     /// </param>
-    /// <param name="contact">The contact of the registrant, in the form of OpenSRS.</param>
+    /// <param name="contacts">The contacts of the domain by role, in the form of OpenSRS.</param>
     /// <param name="username">The user name of the registrant profile the order creates.</param>
     /// <param name="password">The password of the registrant profile the order creates. Secret.</param>
     /// <returns>The command.</returns>
@@ -48,7 +48,7 @@ internal static class OpenSrsCommands
         bool whoisPrivacy,
         bool autoRenew,
         IReadOnlyList<string> nameservers,
-        OpenSrsAssoc contact,
+        OpenSrsContactSet contacts,
         string username,
         string password)
     {
@@ -60,9 +60,9 @@ internal static class OpenSrsCommands
             .With(OpenSrsKeys.Handle, OpenSrsKeys.HandleProcess)
             .With(OpenSrsKeys.AutoRenew, OpenSrsScalar.Flag(autoRenew))
             .With(OpenSrsKeys.WhoisPrivacyFlag, OpenSrsScalar.Flag(whoisPrivacy))
-            .With(OpenSrsKeys.CustomTechContact, OpenSrsScalar.Flag(false))
+            .With(OpenSrsKeys.CustomTechContact, OpenSrsScalar.Flag(contacts.Tech is not null))
             .With(OpenSrsKeys.CustomNameservers, OpenSrsScalar.Flag(nameservers.Count > 0))
-            .With(OpenSrsKeys.ContactSet, ContactSetOfAll(contact));
+            .With(OpenSrsKeys.ContactSet, ContactSetOf(contacts));
         if (nameservers.Count > 0)
         {
             attributes = attributes.With(OpenSrsKeys.NameserverList, NameserverArray(nameservers));
@@ -75,7 +75,7 @@ internal static class OpenSrsCommands
     /// <param name="domain">The name to transfer in.</param>
     /// <param name="authCode">The authorization code from the current registrar. Secret.</param>
     /// <param name="whoisPrivacy">Whether WHOIS privacy starts with the transfer.</param>
-    /// <param name="contact">The contact of the registrant, in the form of OpenSRS.</param>
+    /// <param name="contacts">The contacts of the domain by role, in the form of OpenSRS.</param>
     /// <param name="username">The user name of the registrant profile the order creates.</param>
     /// <param name="password">The password of the registrant profile the order creates. Secret.</param>
     /// <returns>The command.</returns>
@@ -83,7 +83,7 @@ internal static class OpenSrsCommands
         OpenSrsDomainName domain,
         string authCode,
         bool whoisPrivacy,
-        OpenSrsAssoc contact,
+        OpenSrsContactSet contacts,
         string username,
         string password)
     {
@@ -94,10 +94,10 @@ internal static class OpenSrsCommands
             .With(OpenSrsKeys.AuthInfo, authCode)
             .With(OpenSrsKeys.Handle, OpenSrsKeys.HandleProcess)
             .With(OpenSrsKeys.WhoisPrivacyFlag, OpenSrsScalar.Flag(whoisPrivacy))
-            .With(OpenSrsKeys.CustomTechContact, OpenSrsScalar.Flag(false))
+            .With(OpenSrsKeys.CustomTechContact, OpenSrsScalar.Flag(contacts.Tech is not null))
             .With(OpenSrsKeys.CustomTransferNameservers, OpenSrsScalar.Flag(false))
             .With(OpenSrsKeys.ChangeContact, OpenSrsScalar.Flag(true))
-            .With(OpenSrsKeys.ContactSet, ContactSetOfAll(contact));
+            .With(OpenSrsKeys.ContactSet, ContactSetOf(contacts));
         return new OpenSrsCommand(OpenSrsAction.SwRegister, OpenSrsObject.Domain, attributes);
     }
 
@@ -176,19 +176,17 @@ internal static class OpenSrsCommands
     }
 
     /// <summary>
-    /// Builds the change of the contact of a domain: the owner, and the administrative and billing contacts with it.
+    /// Builds the change of the contacts of a domain: the owner, the administrative and billing contacts, and the
+    /// technical contact when there is one.
     /// </summary>
     /// <param name="domain">The domain.</param>
-    /// <param name="contact">The contact, in the form of OpenSRS.</param>
+    /// <param name="contacts">The contacts by role, in the form of OpenSRS.</param>
     /// <returns>The command.</returns>
-    public static OpenSrsCommand SetContact(OpenSrsDomainName domain, OpenSrsAssoc contact)
+    public static OpenSrsCommand SetContact(OpenSrsDomainName domain, OpenSrsContactSet contacts)
     {
-        var alsoApplyTo = new OpenSrsList(
-            [new OpenSrsScalar(OpenSrsKeys.ContactAdmin), new OpenSrsScalar(OpenSrsKeys.ContactBilling)]);
-        var contactSet = OpenSrsAssoc.Empty
-            .With(OpenSrsKeys.ContactOwner, contact)
-            .With(OpenSrsKeys.AlsoApplyTo, alsoApplyTo);
-        return Modify(domain, OpenSrsModifyData.ContactInfo).With(OpenSrsKeys.ContactSet, contactSet).ToCommand();
+        return Modify(domain, OpenSrsModifyData.ContactInfo)
+            .With(OpenSrsKeys.ContactSet, ContactSetOf(contacts))
+            .ToCommand();
     }
 
     /// <summary>Builds the replacement of the nameservers of a domain.</summary>
@@ -270,17 +268,16 @@ internal static class OpenSrsCommands
         return new OpenSrsScalar(number.ToString(CultureInfo.InvariantCulture));
     }
 
-    /// <summary>
-    /// Makes the contact set of an order: the same contact as the owner, the administrator and the billing contact.
-    /// </summary>
-    /// <param name="contact">The contact.</param>
-    /// <returns>The contact set.</returns>
-    private static OpenSrsAssoc ContactSetOfAll(OpenSrsAssoc contact)
+    /// <summary>Makes the contact set of an order or of a contact change, one entry per role.</summary>
+    /// <param name="contacts">The contacts by role.</param>
+    /// <returns>The contact set, with the technical entry only when there is a technical contact.</returns>
+    private static OpenSrsAssoc ContactSetOf(OpenSrsContactSet contacts)
     {
-        return OpenSrsAssoc.Empty
-            .With(OpenSrsKeys.ContactOwner, contact)
-            .With(OpenSrsKeys.ContactAdmin, contact)
-            .With(OpenSrsKeys.ContactBilling, contact);
+        var set = OpenSrsAssoc.Empty
+            .With(OpenSrsKeys.ContactOwner, contacts.Owner)
+            .With(OpenSrsKeys.ContactAdmin, contacts.Admin)
+            .With(OpenSrsKeys.ContactBilling, contacts.Billing);
+        return contacts.Tech is { } tech ? set.With(OpenSrsKeys.ContactTech, tech) : set;
     }
 
     /// <summary>Makes the list of nameservers of an order, each with its position.</summary>
