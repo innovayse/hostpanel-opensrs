@@ -20,8 +20,8 @@ internal sealed class FakeDomain
     /// <summary>Gets or sets the nameservers, in order.</summary>
     public List<string> Nameservers { get; set; } = ["ns1.example.test", "ns2.example.test"];
 
-    /// <summary>Gets or sets the owner contact in the form of OpenSRS.</summary>
-    public OpenSrsAssoc Owner { get; set; } = OpenSrsAssoc.Empty;
+    /// <summary>Gets or sets the contacts of the domain by role (owner, admin, billing, tech) in the form of OpenSRS.</summary>
+    public OpenSrsAssoc ContactSet { get; set; } = OpenSrsAssoc.Empty;
 
     /// <summary>Gets or sets a value that says the domain is locked.</summary>
     public bool Locked { get; set; } = true;

@@ -11,9 +11,10 @@ references only the published `Hostpanel.Sdk` package and sends every request th
 - Plugin id: `opensrs`, type `Registrar`, manifest version 2, capability `registrarOperations`.
 - SDK: `Hostpanel.Sdk` **3.11.0** from nuget.org, pinned in `Directory.Packages.props`. 3.6.0 was the first version with
   the registrar operations contract (`IRegistrarOperationsPlugin`); 3.7.0 adds the HTTP helper (`PluginHttp`) and the
-  secret mask (`SecretMask`) this plugin uses. The code uses nothing that is new after 3.7.0. The manifest adds `connectionRole`
-  to the settings, a 3.11.0 manifest member that older hosts ignore, so `minHostVersion` stays at 0.7.1, the first host
-  release built on 3.10.0.
+  secret mask (`SecretMask`) this plugin uses. From 3.11.0 the plugin reads the contacts per role (`RoleContacts`) of the
+  register, transfer and contact contexts and the extended attributes of the register and transfer contexts, and it
+  answers the reason a name is not available. The manifest adds `connectionRole`
+  to the settings, a 3.11.0 manifest member. `minHostVersion` is 0.8.0, the first host release built on 3.11.0.
 - Target: `net8.0`.
 - License: proprietary, all rights reserved by Innovayse (see `LICENSE`).
 
@@ -25,7 +26,7 @@ after a lost answer finds the first attempt and answers `AlreadyApplied`.
 
 | Host operation | OpenSRS command | Notes |
 |---|---|---|
-| Check availability | `LOOKUP` | A taken name, a name waiting at an asynchronous registry and a registry premium name are not available. A top level domain OpenSRS does not service is refused as `TldNotSupported`. |
+| Check availability | `LOOKUP` | A taken name, a name waiting at an asynchronous registry and a registry premium name are not available. A premium name answers the reason `Other`, never the SDK reason `Premium`, because that reason means the name is available at a premium price. A top level domain OpenSRS does not service is refused as `TldNotSupported`. |
 | Register | `GET` (`all_info`), `LOOKUP`, `GET_ORDERS_BY_DOMAIN`, `SW_REGISTER` | A domain the reseller already holds is `AlreadyApplied`. Before it orders, the plugin looks for a pending order of the kind `new` for the name in `GET_ORDERS_BY_DOMAIN`, and answers `AlreadyApplied` and asks to be polled when it finds one. This matters because an order that OpenSRS forces into its pending queue (`forced_pending`) does not take the name: the call throws, the lookup of the retry still says available, and only the list of orders shows the order the first attempt left. The order is carried out at once (`handle` is `process`). A new registrant profile is created for each order with a random user name and password that are never stored, logged or returned. An order accepted for an asynchronous registry asks to be polled, and a repeat finds that pending order the same way. An order that is forced into the pending queue is never reported as done. Premium names are refused as unavailable, because the plugin cannot confirm their price. A contact with a character XML cannot carry is refused as `ContactInvalid`, and a nameserver list with a blank entry or such a character as `NameserverInvalid`, before anything is sent. |
 | Transfer in | `GET`, `CHECK_TRANSFER`, `SW_REGISTER` | `GET` runs first: a domain the reseller already holds is `AlreadyApplied`. Then `CHECK_TRANSFER`: a transfer under way is `AlreadyApplied`, and a domain that `transferrable` says cannot be moved is refused as `TransferNotAllowed` before anything is ordered. An accepted transfer asks to be polled. A contact with a character XML cannot carry is refused as `ContactInvalid`, and such an authorization code as `TransferNotAllowed`, before anything is sent. |
 | Renew | `GET`, `RENEW` | Renews only when the expiry OpenSRS holds is below the expiry the host sent plus the years; otherwise `AlreadyApplied`. The renewal names the year of the expiry the host sent as `currentexpirationyear`, so the registry refuses a second renewal of the same year (555), which the plugin reports as `AlreadyApplied` only when the expiry it reads again agrees. **When the host sends no expiry** the plugin can only name the year it has just read, the registry has nothing to compare with, and a repeat after a lost answer renews again and charges again. A host that wants the guarantee must send the expiry it holds. |
@@ -38,7 +39,7 @@ after a lost answer finds the first attempt and answers `AlreadyApplied`.
 | WHOIS privacy | `GET` (`whois_privacy_state`), `MODIFY` | A state OpenSRS is already switching to counts as reached. |
 | Registrar lock | `GET` (`status`), `MODIFY` (`status`) | A top level domain without a lock is `NotSupported`; a lock that cannot be changed now is refused. |
 | Read the contact | `GET` (`all_info`) | The owner contact. |
-| Set the contact | `GET`, `MODIFY` (`contact_info`) | Writes the owner contact and the administrative and billing contacts with it, and reads the outcome OpenSRS reports for the domain, not only the outcome of the call. A contact with a character XML cannot carry is refused as `ContactInvalid` before anything is sent. |
+| Set the contact | `GET`, `MODIFY` (`contact_info`) | Writes the owner contact and replaces the administrative and billing contacts too when they differ (a role without a contact of its own gets the owner contact; the technical contact is left as it is unless the host sends one), and reads the outcome OpenSRS reports for the domain, not only the outcome of the call. A contact with a character XML cannot carry is refused as `ContactInvalid` before anything is sent. |
 | Read the DNS records | `GET`, `GET_DNS_ZONE` | The records of the zone, with the zone itself as `@` and a TTL of 0, because OpenSRS keeps no TTL per record. A zone that holds a record type other than A, AAAA, CNAME, MX, SRV and TXT, or a record that lacks a field of its type, is not read: the call throws, so the zone is never written back without it. |
 | Add, update or delete a DNS record | `GET`, `GET_DNS_ZONE`, `SET_DNS_ZONE` | OpenSRS replaces the whole zone on a write, so the plugin reads the zone, changes it in memory and writes it back whole. A zone that is already as wanted is `AlreadyApplied` and is not written. An update names the old record by type, host, value and priority; a record found in neither form is `NotFound`. A record that does not fit its type (a blank value, a mail or service record without a priority, a service value that is not `weight port target`, a character XML cannot carry) is refused as `DnsRecordInvalid` before anything is sent, and a delegation (NS) record is `NotSupported`. A domain whose answer says `nameservers_ok` is 0 does not use the OpenSRS DNS nameservers, so a change would show nothing: it is refused as `Other` and the zone is not written. The service locator record keeps its weight and port in the value of the host, written `weight port target`. |
 | Test the connection | `GET_BALANCE` | Changes nothing. Wrong key: `AuthenticationFailed`. Anything else that fails: `Unreachable`. The version and the count are not known to OpenSRS' answer and stay empty. |
@@ -72,10 +73,17 @@ repeat the call for ever:
   "already switched on" from a failure without guessing. It needs the behaviour of the test environment first.
 - **Other zone commands** (`RESET_DNS_ZONE`, `FORCE_DNS_NAMESERVERS`) have no operation of the host to serve.
 - **Not exposed by the host yet** (needs a change of the SDK, tracked in innovayse/hostpanel-sdk#95): the transfer lists
-  (`GET_TRANSFERS_AWAY`, `GET_TRANSFERS_IN`), sending the authorization code by e-mail (`SEND_AUTHCODE`), the list of
-  domains by expiry date (`GET_DOMAINS_BY_EXPIREDATE`), nameserver objects for glue records, name suggestions, `REVOKE`,
-  the price list per top level domain (`GET_PRICE`), contacts per role and the extra attributes of country code domains,
-  hosted e-mail and the SSL trust service. They are separate OpenSRS products or have no operation in the contract.
+  (`GET_TRANSFERS_AWAY`, `GET_TRANSFERS_IN`), sending the authorization code by e-mail (`SEND_AUTHCODE`), `REVOKE`, the
+  price list per top level domain (`GET_PRICE`), hosted e-mail and the SSL trust service. They are separate OpenSRS
+  products or have no operation in the contract.
+- **In the SDK since 3.11.0 but not implemented yet:** child nameservers (glue records), DNSSEC, restoring a domain from
+  redemption, the list of domains by expiry date (`GET_DOMAINS_BY_EXPIREDATE`), name suggestions (`NAME_SUGGEST`) and the
+  account balance (`GET_BALANCE`, which names no currency). None of them was confirmed against the OpenSRS reference
+  yet, so the plugin does not declare them.
+- **Extended attributes.** OpenSRS takes registry data in a structure of its own per top level domain (`tld_data` and
+  keys such as `legal_type` for .ca). The plugin does not send it, so a registration or a transfer whose context carries
+  extended attributes is refused (`Other`) before anything is sent, instead of being registered without the data the
+  registry asks for.
 - **Registrant profile.** Each registration and transfer creates a new registrant profile with a random user name and
   password that are never stored, so the client cannot sign in to the OpenSRS storefront with it, and two domains of one
   client have two profiles. OpenSRS can link a new domain to the profile of an existing one (`reg_domain`), but the host
@@ -206,12 +214,18 @@ marked **Unclear** or **Verify** must be confirmed on the OpenSRS test environme
   the plugin itself read, so a constant offset does not break it. *Checked:* the reference gives the format
   `YYYY-MM-DD HH24:MM:SS` and no time zone.
 - **Contacts.** Phone numbers, countries and states are passed on as the host stores them; OpenSRS judges the formats
-  (420 when the phone number is wrong). OpenSRS wants `+<country code>.<number>`. A contact change is also applied to
-  the administrative and billing contacts (`also_apply_to`), and a transfer sets `change_contact` so the contact is
-  applied when it completes. *Checked:* `contact_set`, `also_apply_to` and `affect_domains` are as the modify page
-  describes them. *Verify:* the phone format and `change_contact` on a transfer.
+  (420 when the phone number is wrong). OpenSRS wants `+<country code>.<number>`. The host can send an administrative,
+  a technical and a billing contact next to the registrant (`contact_set` keys `admin`, `tech` and `billing`); a role
+  without one gets the registrant, except the technical role (see "Registrant profiles"). A contact change writes every
+  role in the same `contact_set`, and a repeat is answered as already applied when every role already matches. A
+  transfer sets `change_contact` so the contact is applied when it completes. *Checked:* `contact_set` with `owner`,
+  `admin`, `billing` and `tech`, `custom_tech_contact` on a registration and `affect_domains` are as the reference
+  describes them. *Verify:* the phone format, `change_contact` on a transfer, that a modify with `contact_info` takes an
+  explicit `tech` entry, and that sending every role explicitly instead of `also_apply_to` is accepted for every top
+  level domain (the reference says `also_apply_to` cannot name billing for .it).
 - **Registrant profiles.** Each registration and transfer sends a random `reg_username` (16 letters and digits) and
-  `reg_password` (20 letters and digits) and uses the reseller's own technical contact (`custom_tech_contact` 0).
+  `reg_password` (20 letters and digits). Without a technical contact from the host it uses the reseller's own
+  technical contact (`custom_tech_contact` 0); with one it sends it and sets `custom_tech_contact` 1.
   *Checked:* the reference takes 3 to 20 letters and digits for the user name, 10 to 20 characters for the password, and
   `custom_tech_contact` 0 for the reseller's contact. See "Registrant profile" above for why a profile is not reused.
 - **Orders.** A pending order is recognized by the statuses `pending`, `waiting`, `pending_fax` and

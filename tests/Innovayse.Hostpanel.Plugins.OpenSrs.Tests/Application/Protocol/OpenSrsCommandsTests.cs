@@ -12,13 +12,25 @@ public sealed class OpenSrsCommandsTests
     /// <summary>The domain every test uses.</summary>
     private static readonly OpenSrsDomainName Name = OpenSrsDomainName.Parse("example.com")!;
 
+    /// <summary>Builds contacts whose roles can be told apart.</summary>
+    /// <param name="tech">Whether there is a technical contact.</param>
+    /// <returns>The contact set.</returns>
+    private static OpenSrsContactSet Contacts(bool tech)
+    {
+        return new OpenSrsContactSet(
+            OpenSrsAssoc.Empty.With("first_name", "Owner"),
+            OpenSrsAssoc.Empty.With("first_name", "Admin"),
+            OpenSrsAssoc.Empty.With("first_name", "Billing"),
+            tech ? OpenSrsAssoc.Empty.With("first_name", "Tech") : null);
+    }
+
     /// <summary>
     /// A registration carries the period, the flags, the nameservers numbered from 1 and the contact for three roles.
     /// </summary>
     [Fact]
     public void Register_WithNameservers_CarriesWhatTheReferenceAsks()
     {
-        var contact = OpenSrsAssoc.Empty.With("first_name", "Example");
+        var contacts = Contacts(tech: false);
 
         var command = OpenSrsCommands.Register(
             Name,
@@ -26,7 +38,7 @@ public sealed class OpenSrsCommandsTests
             true,
             false,
             ["ns1.example.test", "ns2.example.test"],
-            contact,
+            contacts,
             "profileuser",
             "profilepassword");
 
@@ -59,7 +71,7 @@ public sealed class OpenSrsCommandsTests
             false,
             false,
             [],
-            OpenSrsAssoc.Empty,
+            Contacts(tech: false),
             "profileuser",
             "profilepassword");
 
@@ -75,7 +87,7 @@ public sealed class OpenSrsCommandsTests
             Name,
             "SYNTH-CODE",
             false,
-            OpenSrsAssoc.Empty,
+            Contacts(tech: false),
             "profileuser",
             "profilepassword");
 
@@ -104,7 +116,7 @@ public sealed class OpenSrsCommandsTests
             OpenSrsCommands.SetLock(Name, true),
             OpenSrsCommands.SetExpireAction(Name, true, false),
             OpenSrsCommands.SetWhoisPrivacy(Name, true),
-            OpenSrsCommands.SetContact(Name, OpenSrsAssoc.Empty),
+            OpenSrsCommands.SetContact(Name, Contacts(tech: false)),
         };
 
         Assert.All(commands, command =>
@@ -114,15 +126,55 @@ public sealed class OpenSrsCommandsTests
         });
     }
 
-    /// <summary>A contact change also applies to the administrative and billing contacts.</summary>
+    /// <summary>A contact change carries one entry per role and no technical entry when there is no technical contact.</summary>
     [Fact]
-    public void SetContact_Built_AppliesToAdminAndBilling()
+    public void SetContact_WithoutTech_CarriesTheThreeRoles()
     {
-        var command = OpenSrsCommands.SetContact(Name, OpenSrsAssoc.Empty);
+        var command = OpenSrsCommands.SetContact(Name, Contacts(tech: false));
 
         var set = command.Attributes!.Assoc("contact_set")!;
-        var also = set.List("also_apply_to")!.Items.Cast<OpenSrsScalar>().Select(scalar => scalar.Text).ToList();
-        Assert.Equal(new[] { "admin", "billing" }, also);
+        Assert.Equal("Owner", set.Assoc("owner")!.Text("first_name"));
+        Assert.Equal("Admin", set.Assoc("admin")!.Text("first_name"));
+        Assert.Equal("Billing", set.Assoc("billing")!.Text("first_name"));
+        Assert.Null(set.Get("tech"));
+        Assert.Null(set.Get("also_apply_to"));
+    }
+
+    /// <summary>A contact change with a technical contact carries its entry.</summary>
+    [Fact]
+    public void SetContact_WithTech_CarriesTheTechnicalEntry()
+    {
+        var command = OpenSrsCommands.SetContact(Name, Contacts(tech: true));
+
+        Assert.Equal("Tech", command.Attributes!.Assoc("contact_set")!.Assoc("tech")!.Text("first_name"));
+    }
+
+    /// <summary>A registration with a technical contact sends it and asks OpenSRS to use it.</summary>
+    [Fact]
+    public void Register_WithTech_UsesTheGivenTechnicalContact()
+    {
+        var command = OpenSrsCommands.Register(
+            Name,
+            1,
+            false,
+            false,
+            [],
+            Contacts(tech: true),
+            "profileuser",
+            "profilepassword");
+
+        Assert.Equal("1", command.Attributes!.Text("custom_tech_contact"));
+        Assert.NotNull(command.Attributes.Assoc("contact_set")!.Assoc("tech"));
+    }
+
+    /// <summary>A transfer with a technical contact sends it and asks OpenSRS to use it.</summary>
+    [Fact]
+    public void Transfer_WithTech_UsesTheGivenTechnicalContact()
+    {
+        var command = OpenSrsCommands.Transfer(Name, "SYNTH-CODE", false, Contacts(tech: true), "profileuser", "profilepassword");
+
+        Assert.Equal("1", command.Attributes!.Text("custom_tech_contact"));
+        Assert.NotNull(command.Attributes.Assoc("contact_set")!.Assoc("tech"));
     }
 
     /// <summary>The nameserver replacement lists the servers in order.</summary>

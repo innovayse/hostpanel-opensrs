@@ -66,8 +66,9 @@ internal sealed class OpenSrsOrders
         {
             OpenSrsLookupOutcome.Available => ValueResult<RegistrarAvailability, RegistrarRefusalReason>.Done(
                 new RegistrarAvailability(true)),
-            OpenSrsLookupOutcome.Taken or OpenSrsLookupOutcome.Premium or OpenSrsLookupOutcome.WaitingRegistration
-                => ValueResult<RegistrarAvailability, RegistrarRefusalReason>.Done(new RegistrarAvailability(false)),
+            OpenSrsLookupOutcome.Taken => Unavailable(RegistrarAvailabilityReason.Registered),
+            OpenSrsLookupOutcome.Premium or OpenSrsLookupOutcome.WaitingRegistration
+                => Unavailable(RegistrarAvailabilityReason.Other),
             OpenSrsLookupOutcome.NotServiced => ValueResult<RegistrarAvailability, RegistrarRefusalReason>.Refused(
                 RegistrarRefusalReason.TldNotSupported),
             _ => throw OpenSrsApiException.Undecided(OpenSrsAction.Lookup, reply.ResponseCode),
@@ -107,7 +108,12 @@ internal sealed class OpenSrsOrders
                 RegistrarRefusalReason.NameserverInvalid);
         }
 
-        if (!OpenSrsContactMapper.IsSendable(context.Contact))
+        if (AreExtendedAttributesAsked(context.ExtendedAttributes))
+        {
+            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Refused(RegistrarRefusalReason.Other);
+        }
+
+        if (!OpenSrsContactMapper.IsSendable(context.Contact, context.RoleContacts))
         {
             return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Refused(RegistrarRefusalReason.ContactInvalid);
         }
@@ -148,7 +154,7 @@ internal sealed class OpenSrsOrders
             context.WhoisPrivacy,
             context.AutoRenew,
             nameservers,
-            OpenSrsContactMapper.ToOpenSrs(context.Contact),
+            OpenSrsContactMapper.ToContactSet(context.Contact, context.RoleContacts),
             OpenSrsProfileCredentials.NewUsername(),
             OpenSrsProfileCredentials.NewPassword());
         return await OrderOutcomeAsync(
@@ -187,7 +193,12 @@ internal sealed class OpenSrsOrders
                 RegistrarRefusalReason.TransferNotAllowed);
         }
 
-        if (!OpenSrsContactMapper.IsSendable(context.Contact))
+        if (AreExtendedAttributesAsked(context.ExtendedAttributes))
+        {
+            return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Refused(RegistrarRefusalReason.Other);
+        }
+
+        if (!OpenSrsContactMapper.IsSendable(context.Contact, context.RoleContacts))
         {
             return ValueResult<RegistrarOrder, RegistrarRefusalReason>.Refused(RegistrarRefusalReason.ContactInvalid);
         }
@@ -223,7 +234,7 @@ internal sealed class OpenSrsOrders
             name,
             context.EppCode,
             context.WhoisPrivacy,
-            OpenSrsContactMapper.ToOpenSrs(context.Contact),
+            OpenSrsContactMapper.ToContactSet(context.Contact, context.RoleContacts),
             OpenSrsProfileCredentials.NewUsername(),
             OpenSrsProfileCredentials.NewPassword());
         return await OrderOutcomeAsync(
@@ -385,6 +396,28 @@ internal sealed class OpenSrsOrders
             default:
                 throw OpenSrsApiException.Undecided(OpenSrsAction.CheckTransfer, state.ResponseCode);
         }
+    }
+
+    /// <summary>
+    /// Tells whether an order carries extended attributes. The registry data of OpenSRS has its own structure per top
+    /// level domain that the plugin does not send, and an order without it would be refused later or registered
+    /// wrongly, so such an order is refused before anything is sent.
+    /// </summary>
+    /// <param name="extendedAttributes">The extended attributes of the registration or the transfer.</param>
+    /// <returns><see langword="true"/> when the order must be refused.</returns>
+    private static bool AreExtendedAttributesAsked(IReadOnlyDictionary<string, string> extendedAttributes)
+    {
+        return extendedAttributes.Count > 0;
+    }
+
+    /// <summary>Builds the answer for a name that cannot be registered now.</summary>
+    /// <param name="reason">Why it cannot.</param>
+    /// <returns>The availability, not available, with the reason.</returns>
+    private static ValueResult<RegistrarAvailability, RegistrarRefusalReason> Unavailable(
+        RegistrarAvailabilityReason reason)
+    {
+        return ValueResult<RegistrarAvailability, RegistrarRefusalReason>.Done(
+            new RegistrarAvailability(false) { Reason = reason });
     }
 
     /// <summary>Builds the order of a domain that is active, with its expiry.</summary>

@@ -63,7 +63,87 @@ public sealed class OpenSrsContactTests
         var modify = harness.Server.Requests.Single(request => request.Action == "MODIFY");
         var set = modify.Attributes.Assoc("contact_set")!;
         Assert.Equal("Another City", set.Assoc("owner")!.Text("city"));
-        Assert.Equal(2, set.List("also_apply_to")!.Items.Count);
+        Assert.Equal("Another City", set.Assoc("admin")!.Text("city"));
+        Assert.Equal("Another City", set.Assoc("billing")!.Text("city"));
+        Assert.Null(set.Get("tech"));
+    }
+
+    /// <summary>
+    /// Contacts the host sends for the other roles are written to those roles, and the technical contact is written
+    /// only because the host sent one.
+    /// </summary>
+    [Fact]
+    public async Task SetContact_WithRoleContacts_WritesEveryRole()
+    {
+        var harness = OpenSrsHarness.WithHeldDomain();
+        var context = new RegistrarContactContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain(), OpenSrsHarness.SampleContact)
+        {
+            RoleContacts = new RegistrarRoleContacts(
+                OpenSrsHarness.SampleContact with { City = "Admin City" },
+                OpenSrsHarness.SampleContact with { City = "Tech City" },
+                null),
+        };
+
+        var result = await harness.Plugin.SetContactAsync(context, CancellationToken.None);
+
+        Assert.Equal(PanelOperationOutcome.Succeeded, result.Outcome);
+        var set = harness.Server.Requests.Single(request => request.Action == "MODIFY").Attributes.Assoc("contact_set")!;
+        Assert.Equal("Admin City", set.Assoc("admin")!.Text("city"));
+        Assert.Equal("Tech City", set.Assoc("tech")!.Text("city"));
+        Assert.Equal(OpenSrsHarness.SampleContact.City, set.Assoc("billing")!.Text("city"));
+    }
+
+    /// <summary>Repeating a change of the role contacts writes nothing the second time.</summary>
+    [Fact]
+    public async Task SetContact_RoleContactsTwice_WritesOnce()
+    {
+        var harness = OpenSrsHarness.WithHeldDomain();
+        var context = new RegistrarContactContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain(), OpenSrsHarness.SampleContact)
+        {
+            RoleContacts = new RegistrarRoleContacts(
+                OpenSrsHarness.SampleContact with { City = "Admin City" },
+                OpenSrsHarness.SampleContact with { City = "Tech City" },
+                OpenSrsHarness.SampleContact with { City = "Billing City" }),
+        };
+
+        var first = await harness.Plugin.SetContactAsync(context, CancellationToken.None);
+        var second = await harness.Plugin.SetContactAsync(context, CancellationToken.None);
+
+        Assert.Equal(PanelOperationOutcome.Succeeded, first.Outcome);
+        Assert.Equal(PanelOperationOutcome.AlreadyApplied, second.Outcome);
+        Assert.Equal(1, harness.Server.Count("MODIFY"));
+    }
+
+    /// <summary>A role contact that differs from the held one is written even when the registrant is unchanged.</summary>
+    [Fact]
+    public async Task SetContact_OnlyAdminDiffers_IsWritten()
+    {
+        var harness = OpenSrsHarness.WithHeldDomain();
+        var context = new RegistrarContactContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain(), OpenSrsHarness.SampleContact)
+        {
+            RoleContacts = new RegistrarRoleContacts(OpenSrsHarness.SampleContact with { City = "Admin City" }, null, null),
+        };
+
+        var result = await harness.Plugin.SetContactAsync(context, CancellationToken.None);
+
+        Assert.Equal(PanelOperationOutcome.Succeeded, result.Outcome);
+        Assert.Equal(1, harness.Server.Count("MODIFY"));
+    }
+
+    /// <summary>A role contact that holds a character XML cannot carry is refused and nothing is written.</summary>
+    [Fact]
+    public async Task SetContact_RoleContactWithControlCharacter_IsRefusedWithoutWriting()
+    {
+        var harness = OpenSrsHarness.WithHeldDomain();
+        var context = new RegistrarContactContext(OpenSrsHarness.Connection(), OpenSrsHarness.Domain(), OpenSrsHarness.SampleContact)
+        {
+            RoleContacts = new RegistrarRoleContacts(null, null, OpenSrsHarness.SampleContact with { City = "Bad\u0007City" }),
+        };
+
+        var result = await harness.Plugin.SetContactAsync(context, CancellationToken.None);
+
+        Assert.Equal(RegistrarRefusalReason.ContactInvalid, result.Reason);
+        Assert.Equal(0, harness.Server.Count("MODIFY"));
     }
 
     /// <summary>The contact OpenSRS already holds, written with stray blanks, is not written again.</summary>

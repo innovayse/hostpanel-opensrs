@@ -180,4 +180,42 @@ public sealed class OpenSrsTransferTests
         Assert.Equal(RegistrarRefusalReason.TransferNotAllowed, code.Reason);
         Assert.Empty(harness.Server.Requests);
     }
+
+    /// <summary>The contacts of the other roles are sent with a transfer, the technical one only when given.</summary>
+    [Fact]
+    public async Task Transfer_WithRoleContacts_SendsEveryRole()
+    {
+        var harness = new OpenSrsHarness(new FakeOpenSrsServer());
+        var context = Context() with
+        {
+            RoleContacts = new RegistrarRoleContacts(
+                OpenSrsHarness.SampleContact with { City = "Admin City" },
+                OpenSrsHarness.SampleContact with { City = "Tech City" },
+                null),
+        };
+
+        await harness.Plugin.TransferAsync(context, CancellationToken.None);
+
+        var attributes = harness.Server.Requests.Single(request => request.Action == "SW_REGISTER").Attributes;
+        var set = attributes.Assoc("contact_set")!;
+        Assert.Equal("1", attributes.Text("custom_tech_contact"));
+        Assert.Equal("Admin City", set.Assoc("admin")!.Text("city"));
+        Assert.Equal("Tech City", set.Assoc("tech")!.Text("city"));
+    }
+
+    /// <summary>A transfer that carries registry data the plugin does not send is refused before anything is sent.</summary>
+    [Fact]
+    public async Task Transfer_WithExtendedAttributes_IsRefusedWithoutSending()
+    {
+        var harness = new OpenSrsHarness(new FakeOpenSrsServer());
+        var context = Context() with
+        {
+            ExtendedAttributes = new Dictionary<string, string> { ["legal_type"] = "CCT" },
+        };
+
+        var result = await harness.Plugin.TransferAsync(context, CancellationToken.None);
+
+        Assert.Equal(RegistrarRefusalReason.Other, result.Reason);
+        Assert.Empty(harness.Server.Requests);
+    }
 }
