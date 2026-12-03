@@ -12,6 +12,9 @@ internal static class OpenSrsLimits
     /// <summary>The position of the first nameserver of a command; positions start at 1 and have no gap.</summary>
     public const int FirstSortOrder = 1;
 
+    /// <summary>The most names a request for suggestions asks for; OpenSRS answers 1 to 100.</summary>
+    public const int MaxSuggestions = 100;
+
     /// <summary>The longest domain name, in characters, in its ASCII form.</summary>
     public const int MaxDomainLength = 253;
 

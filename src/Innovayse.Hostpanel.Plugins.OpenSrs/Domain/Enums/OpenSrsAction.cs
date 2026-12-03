@@ -40,4 +40,10 @@ internal enum OpenSrsAction
 
     /// <summary>Replaces the records of the DNS zone OpenSRS hosts for a domain.</summary>
     SetDnsZone = 12,
+
+    /// <summary>Lists the domains of the reseller whose registration ends within a range of dates.</summary>
+    GetDomainsByExpireDate = 13,
+
+    /// <summary>Suggests domain names for a search term.</summary>
+    NameSuggest = 14,
 }

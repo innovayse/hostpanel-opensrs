@@ -240,6 +240,40 @@ internal static class OpenSrsCommands
             OnDomain(domain).With(OpenSrsKeys.Records, records));
     }
 
+    /// <summary>Builds the listing of the domains of the reseller whose registration ends within a range of dates.</summary>
+    /// <param name="from">The first day of the range.</param>
+    /// <param name="to">The last day of the range.</param>
+    /// <param name="page">The number of the page wanted; the first page is 1.</param>
+    /// <returns>The command.</returns>
+    public static OpenSrsCommand ExpiringDomains(DateOnly from, DateOnly to, int page)
+    {
+        var attributes = OpenSrsAssoc.Empty
+            .With(OpenSrsKeys.ExpireFrom, Day(from))
+            .With(OpenSrsKeys.ExpireTo, Day(to))
+            .With(OpenSrsKeys.Page, Number(page));
+        return new OpenSrsCommand(OpenSrsAction.GetDomainsByExpireDate, OpenSrsObject.Domain, attributes);
+    }
+
+    /// <summary>Builds the request for names similar to a search term.</summary>
+    /// <param name="query">The search term, without a top level domain.</param>
+    /// <param name="tlds">The top level domains to suggest, without a leading dot.</param>
+    /// <param name="maximum">The most names to answer.</param>
+    /// <returns>The command.</returns>
+    public static OpenSrsCommand NameSuggest(string query, IReadOnlyList<string> tlds, int maximum)
+    {
+        var services = new OpenSrsList([new OpenSrsScalar(OpenSrsKeys.ServiceSuggestion)]);
+        var dotted = new OpenSrsList(tlds.Select(tld => (OpenSrsValue)new OpenSrsScalar("." + tld)).ToList());
+        var suggestion = OpenSrsAssoc.Empty.With(OpenSrsKeys.Maximum, Number(maximum));
+        var attributes = OpenSrsAssoc.Empty
+            .With(OpenSrsKeys.SearchString, query)
+            .With(OpenSrsKeys.Services, services)
+            .With(OpenSrsKeys.Tlds, dotted)
+            .With(
+                OpenSrsKeys.ServiceOverride,
+                OpenSrsAssoc.Empty.With(OpenSrsKeys.ServiceSuggestion, suggestion));
+        return new OpenSrsCommand(OpenSrsAction.NameSuggest, OpenSrsObject.Domain, attributes);
+    }
+
     /// <summary>Starts the attributes of a command that acts on one domain.</summary>
     /// <param name="domain">The domain.</param>
     /// <returns>The attributes holding the domain.</returns>
@@ -266,6 +300,14 @@ internal static class OpenSrsCommands
     private static OpenSrsScalar Number(int number)
     {
         return new OpenSrsScalar(number.ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Writes a day the way OpenSRS reads it, <c>yyyy-MM-dd</c>.</summary>
+    /// <param name="day">The day.</param>
+    /// <returns>The scalar holding the day in invariant form.</returns>
+    private static OpenSrsScalar Day(DateOnly day)
+    {
+        return new OpenSrsScalar(day.ToString(OpenSrsDates.DayFormat, CultureInfo.InvariantCulture));
     }
 
     /// <summary>Makes the contact set of an order or of a contact change, one entry per role.</summary>

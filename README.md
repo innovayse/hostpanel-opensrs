@@ -8,15 +8,15 @@ A domain registrar plugin for [Hostpanel](https://github.com/innovayse/hostpanel
 manages domains through the OpenSRS reseller XML API. It is an external plugin: a separate .NET class library that
 references only the published `Hostpanel.Sdk` package and sends every request through the host's `IPanelTransport`.
 
-- Plugin id: `opensrs`, type `Registrar`, manifest version 2, capability `registrarOperations`.
-- SDK: `Hostpanel.Sdk` **3.11.0** from nuget.org, pinned in `Directory.Packages.props`. 3.6.0 was the first version with
+- Plugin id: `opensrs`, type `Registrar`, manifest version 2, capabilities `registrarOperations`, `registrarDomainList` and `registrarSuggestions`.
+- SDK: `Hostpanel.Sdk` **3.19.0** from nuget.org, pinned in `Directory.Packages.props`. 3.6.0 was the first version with
   the registrar operations contract (`IRegistrarOperationsPlugin`); 3.7.0 adds the HTTP helper (`PluginHttp`) and the
   secret mask (`SecretMask`) this plugin uses. From 3.11.0 the plugin reads the contacts per role (`RoleContacts`) of the
   register, transfer and contact contexts and the extended attributes of the register and transfer contexts, and it
   answers the reason a name is not available. The manifest adds `connectionRole`
-  to the settings, a 3.11.0 manifest member. `minHostVersion` is 0.8.0, the first host release built on 3.11.0.
+  to the settings, a 3.11.0 manifest member. From 3.12.0 the plugin implements the domain list and the suggestions, and from 3.19.0 it writes a phone number the host parsed in the form OpenSRS takes. `minHostVersion` is 0.12.0, the first host release built on 3.19.0.
 - Target: `net8.0`.
-- License: proprietary, all rights reserved by Innovayse (see `LICENSE`).
+- License: proprietary, all rights reserved by Innovayse (see `LICENSE`). Every Innovayse plugin repository uses the same licence.
 
 ## What it does
 
@@ -42,6 +42,8 @@ after a lost answer finds the first attempt and answers `AlreadyApplied`.
 | Set the contact | `GET`, `MODIFY` (`contact_info`) | Writes the owner contact and replaces the administrative and billing contacts too when they differ (a role without a contact of its own gets the owner contact; the technical contact is left as it is unless the host sends one), and reads the outcome OpenSRS reports for the domain, not only the outcome of the call. A contact with a character XML cannot carry is refused as `ContactInvalid` before anything is sent. |
 | Read the DNS records | `GET`, `GET_DNS_ZONE` | The records of the zone, with the zone itself as `@` and a TTL of 0, because OpenSRS keeps no TTL per record. A zone that holds a record type other than A, AAAA, CNAME, MX, SRV and TXT, or a record that lacks a field of its type, is not read: the call throws, so the zone is never written back without it. |
 | Add, update or delete a DNS record | `GET`, `GET_DNS_ZONE`, `SET_DNS_ZONE` | OpenSRS replaces the whole zone on a write, so the plugin reads the zone, changes it in memory and writes it back whole. A zone that is already as wanted is `AlreadyApplied` and is not written. An update names the old record by type, host, value and priority; a record found in neither form is `NotFound`. A record that does not fit its type (a blank value, a mail or service record without a priority, a service value that is not `weight port target`, a character XML cannot carry) is refused as `DnsRecordInvalid` before anything is sent, and a delegation (NS) record is `NotSupported`. A domain whose answer says `nameservers_ok` is 0 does not use the OpenSRS DNS nameservers, so a change would show nothing: it is refused as `Other` and the zone is not written. The service locator record keeps its weight and port in the value of the host, written `weight port target`. |
+| List the domains | `GET_DOMAINS_BY_EXPIREDATE` | One page per call; the cursor is the page number. OpenSRS has no plain list, so the plugin asks for the expiry dates from 400 days back to ten years ahead, which covers every domain the reseller holds. The reference of a domain is its name. An answer without the paging flag, or an entry without a name or a date, throws, so a domain is never dropped. |
+| Suggest names | `NAME_SUGGEST` | Only the service `suggestion` is asked for, with the top level domains of the host written with a leading dot; only names with the status `available` are returned, without a repeat. OpenSRS suggests only for a few top level domains (.com, .net, .org, .info, .biz, .us, .mobi); for another one the list is shorter or empty. No premium price is returned, because premium services are not asked for. An empty list of top level domains answers an empty list and sends nothing. |
 | Test the connection | `GET_BALANCE` | Changes nothing. Wrong key: `AuthenticationFailed`. Anything else that fails: `Unreachable`. The version and the count are not known to OpenSRS' answer and stay empty. |
 
 ### Fail closed
@@ -72,14 +74,15 @@ repeat the call for ever:
   the published reference does not say what a read of a domain without a zone answers, so the plugin cannot tell
   "already switched on" from a failure without guessing. It needs the behaviour of the test environment first.
 - **Other zone commands** (`RESET_DNS_ZONE`, `FORCE_DNS_NAMESERVERS`) have no operation of the host to serve.
-- **Not exposed by the host yet** (needs a change of the SDK, tracked in innovayse/hostpanel-sdk#95): the transfer lists
+- **Not exposed by the host yet** (the SDK 3.19.0 has no operation for them): the transfer lists
   (`GET_TRANSFERS_AWAY`, `GET_TRANSFERS_IN`), sending the authorization code by e-mail (`SEND_AUTHCODE`), `REVOKE`, the
   price list per top level domain (`GET_PRICE`), hosted e-mail and the SSL trust service. They are separate OpenSRS
   products or have no operation in the contract.
-- **In the SDK since 3.11.0 but not implemented yet:** child nameservers (glue records), DNSSEC, restoring a domain from
-  redemption, the list of domains by expiry date (`GET_DOMAINS_BY_EXPIREDATE`), name suggestions (`NAME_SUGGEST`) and the
-  account balance (`GET_BALANCE`, which names no currency). None of them was confirmed against the OpenSRS reference
-  yet, so the plugin does not declare them.
+- **In the SDK but not implemented:** child nameservers (glue records): the reference documents `create`, `modify` and
+  `delete` of a nameserver, but no read of one and no response code for a host that exists or is gone, so a repeat could
+  not be told from a failure and the idempotency promise of the SDK could not be kept. DNSSEC and restoring a domain from
+  redemption: no command was found in the reference. The account balance (`GET_BALANCE`): the answer names no currency,
+  and the SDK balance needs one, so the plugin would have to guess it.
 - **Extended attributes.** OpenSRS takes registry data in a structure of its own per top level domain (`tld_data` and
   keys such as `legal_type` for .ca). The plugin does not send it, so a registration or a transfer whose context carries
   extended attributes is refused (`Other`) before anything is sent, instead of being registered without the data the
@@ -94,6 +97,13 @@ repeat the call for ever:
 - **E-mail forwarding** (`IRegistrarEmailForwardingPlugin`) and **WHOIS lookup** (`IRegistrarWhoisPlugin`) are not
   implemented: the OpenSRS domain API has no command for either, and the plugin does not fake one. The manifest lists
   only `registrarOperations`, which `PluginManifestTests` compares with the interfaces the class implements.
+
+- **List of domains and suggestions** (new). *Checked:* `exp_from` and `exp_to` (`yyyy-MM-dd`) are required, `page` and
+  `limit` are optional, and the answer holds `exp_domains` (`name`, `expiredate`), `page`, `total` and `remainder`.
+  *Unclear:* the reference says page numbering starts at 0 and also that the default is 1 (the plugin starts at 1);
+  it lists only the code 200; and it does not say how far back the range may reach. For suggestions the reference says
+  `tlds` is an array and shows no example of its spelling (the plugin sends `.com`, with the dot), and that `maximum`
+  sits inside `service_override`. *Verify* both on the test environment before going live.
 
 ## Settings
 

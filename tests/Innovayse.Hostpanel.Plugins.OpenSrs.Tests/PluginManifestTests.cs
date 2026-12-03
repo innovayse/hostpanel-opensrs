@@ -57,6 +57,16 @@ public sealed class PluginManifestTests
             implemented.Add(PluginCapabilities.RegistrarOperations);
         }
 
+        if (typeof(IRegistrarDomainListPlugin).IsAssignableFrom(type))
+        {
+            implemented.Add(PluginCapabilities.RegistrarDomainList);
+        }
+
+        if (typeof(IRegistrarSuggestionsPlugin).IsAssignableFrom(type))
+        {
+            implemented.Add(PluginCapabilities.RegistrarSuggestions);
+        }
+
         if (typeof(IRegistrarEmailForwardingPlugin).IsAssignableFrom(type))
         {
             implemented.Add(PluginCapabilities.RegistrarEmailForwarding);

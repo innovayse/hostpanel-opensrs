@@ -5,6 +5,9 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 /// <summary>Reads the dates of the OpenSRS XML API.</summary>
 internal static class OpenSrsDates
 {
+    /// <summary>The format of a day in a command and in a listing, for example <c>2027-03-04</c>.</summary>
+    public const string DayFormat = "yyyy-MM-dd";
+
     /// <summary>The format of a date and time in an answer, for example <c>2027-03-04 12:00:00</c>.</summary>
     private const string Format = "yyyy-MM-dd HH:mm:ss";
 
