@@ -35,7 +35,8 @@ public sealed class OpenSrsSuggestionsTests
         var result = await harness.Plugin.GetSuggestionsAsync(Ask(2, "one", "com", "net"), CancellationToken.None);
 
         Assert.Equal(PanelOperationOutcome.Succeeded, result.Outcome);
-        Assert.Equal(["one.example", "two.example"], result.Value!.Select(suggestion => suggestion.DomainName));
+        Assert.NotNull(result.Value);
+        Assert.Equal(["one.example", "two.example"], result.Value.Select(suggestion => suggestion.DomainName));
         Assert.All(result.Value, suggestion => Assert.Null(suggestion.PremiumPrice));
         var sent = harness.Server.Requests.Single().Attributes;
         Assert.Equal("one", sent.Text("searchstring"));
