@@ -80,6 +80,8 @@ internal sealed class OpenSrsSuggestions
     /// <returns><see langword="true"/> for a top level domain.</returns>
     private static bool IsTld(string tld)
     {
-        return OpenSrsDomainName.Parse("example." + tld) is { } parsed && parsed.Value == "example." + tld;
+        return !tld.Contains('.', StringComparison.Ordinal)
+            && OpenSrsDomainName.Parse("example." + tld) is { } parsed
+            && parsed.Value == "example." + tld;
     }
 }
