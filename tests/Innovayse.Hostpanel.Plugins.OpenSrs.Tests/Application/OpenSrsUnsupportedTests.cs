@@ -9,14 +9,19 @@ namespace Innovayse.Hostpanel.Plugins.OpenSrs.Tests.Application;
 public sealed class OpenSrsUnsupportedTests
 {
     /// <summary>
-    /// The plugin implements the operations contract and none of the optional interfaces: OpenSRS has no command behind
-    /// e-mail forwarding and WHOIS lookup, and the DNS management switch is left out until the answer of the zone
-    /// commands for a domain without a zone is checked on the test environment.
+    /// The plugin implements the operations contract, the domain list and the suggestions, and none of the other optional
+    /// interfaces: OpenSRS has no command behind e-mail forwarding and WHOIS lookup, the DNS management switch and the
+    /// child nameservers are left out until the answers of their commands for a repeat are checked on the test
+    /// environment, and the balance names no currency.
     /// </summary>
     [Fact]
-    public void Plugin_ByItsInterfaces_ImplementsOnlyTheOperationsContract()
+    public void Plugin_ByItsInterfaces_ImplementsTheOperationsContractAndTheListAndSuggestions()
     {
         Assert.True(typeof(IRegistrarOperationsPlugin).IsAssignableFrom(typeof(OpenSrsRegistrarPlugin)));
+        Assert.True(typeof(IRegistrarDomainListPlugin).IsAssignableFrom(typeof(OpenSrsRegistrarPlugin)));
+        Assert.True(typeof(IRegistrarSuggestionsPlugin).IsAssignableFrom(typeof(OpenSrsRegistrarPlugin)));
+        Assert.False(typeof(IRegistrarChildNameserversPlugin).IsAssignableFrom(typeof(OpenSrsRegistrarPlugin)));
+        Assert.False(typeof(IRegistrarBalancePlugin).IsAssignableFrom(typeof(OpenSrsRegistrarPlugin)));
         Assert.False(typeof(IRegistrarEmailForwardingPlugin).IsAssignableFrom(typeof(OpenSrsRegistrarPlugin)));
         Assert.False(typeof(IRegistrarDnsManagementPlugin).IsAssignableFrom(typeof(OpenSrsRegistrarPlugin)));
         Assert.False(typeof(IRegistrarWhoisPlugin).IsAssignableFrom(typeof(OpenSrsRegistrarPlugin)));

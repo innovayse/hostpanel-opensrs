@@ -1,3 +1,4 @@
+using System.Globalization;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain;
 using Innovayse.Hostpanel.Plugins.OpenSrs.Domain.Enums;
 
@@ -135,5 +136,81 @@ internal static class OpenSrsReplyReader
         }
 
         return unreadable ? null : false;
+    }
+
+    /// <summary>Reads one page of the listing of domains by expiry date.</summary>
+    /// <param name="reply">The answer to the listing.</param>
+    /// <returns>
+    /// The page, or <see langword="null"/> when the answer is not a success or does not hold the items the plugin needs,
+    /// so a domain is never dropped from a page the plugin could not read.
+    /// </returns>
+    public static OpenSrsListedPage? ExpiringDomains(OpenSrsReply reply)
+    {
+        if (!reply.IsOk || reply.Attributes.Text(OpenSrsKeys.Remainder) is not { } remainder
+            || remainder is not (OpenSrsKeys.FlagOn or OpenSrsKeys.FlagOff))
+        {
+            return null;
+        }
+
+        var domains = new List<OpenSrsListedDomain>();
+        var listed = reply.Attributes.List(OpenSrsKeys.ExpiringDomains);
+        if (listed is null && reply.Attributes.Get(OpenSrsKeys.ExpiringDomains) is not null)
+        {
+            return null;
+        }
+
+        foreach (var item in listed?.Items ?? [])
+        {
+            if (item is not OpenSrsAssoc entry
+                || entry.Text(OpenSrsKeys.ListedName) is not { } text
+                || OpenSrsDomainName.Parse(text) is not { } name
+                || !DateOnly.TryParseExact(
+                    entry.Text(OpenSrsKeys.ListedExpireDate),
+                    OpenSrsDates.DayFormat,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out var expires))
+            {
+                return null;
+            }
+
+            domains.Add(new OpenSrsListedDomain(name, expires));
+        }
+
+        return new OpenSrsListedPage(domains, remainder == OpenSrsKeys.FlagOn);
+    }
+
+    /// <summary>Reads the names a suggestion offers as available.</summary>
+    /// <param name="reply">The answer to the request for suggestions.</param>
+    /// <returns>
+    /// The available names in the order of the answer, without a repeat, or <see langword="null"/> when the answer is not
+    /// a success or a name in it cannot be read. A name that is not available is left out.
+    /// </returns>
+    public static IReadOnlyList<OpenSrsDomainName>? Suggestions(OpenSrsReply reply)
+    {
+        if (!reply.IsOk)
+        {
+            return null;
+        }
+
+        var names = new List<OpenSrsDomainName>();
+        var items = reply.Attributes.Assoc(OpenSrsKeys.ServiceSuggestion)?.List(OpenSrsKeys.Items)?.Items ?? [];
+        foreach (var item in items)
+        {
+            if (item is not OpenSrsAssoc entry
+                || entry.Text(OpenSrsKeys.Domain) is not { } text
+                || entry.Text(OpenSrsKeys.Status) is not { } status
+                || OpenSrsDomainName.Parse(text) is not { } name)
+            {
+                return null;
+            }
+
+            if (status == OpenSrsTokens.Available && names.All(known => known.Value != name.Value))
+            {
+                names.Add(name);
+            }
+        }
+
+        return names;
     }
 }

@@ -27,6 +27,8 @@ internal static class OpenSrsWireNames
             OpenSrsAction.GetOrdersByDomain => "GET_ORDERS_BY_DOMAIN",
             OpenSrsAction.GetDnsZone => "GET_DNS_ZONE",
             OpenSrsAction.SetDnsZone => "SET_DNS_ZONE",
+            OpenSrsAction.GetDomainsByExpireDate => "GET_DOMAINS_BY_EXPIREDATE",
+            OpenSrsAction.NameSuggest => "NAME_SUGGEST",
             _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Not a command of the plugin."),
         };
     }

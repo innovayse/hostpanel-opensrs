@@ -93,6 +93,29 @@ public sealed class OpenSrsContactTests
         Assert.Equal(OpenSrsHarness.SampleContact.City, set.Assoc("billing")!.Text("city"));
     }
 
+    /// <summary>
+    /// A contact whose number the host parsed is written in the form OpenSRS takes, and a repeat of the change writes
+    /// nothing the second time.
+    /// </summary>
+    [Fact]
+    public async Task SetContact_ParsedPhone_IsWrittenInEppFormOnce()
+    {
+        var harness = OpenSrsHarness.WithHeldDomain();
+        var contact = OpenSrsHarness.SampleContact with
+        {
+            Phone = "(374) 10 123456",
+            PhoneNumber = RegistrarPhone.Create(374, "10123456"),
+        };
+
+        var first = await harness.Plugin.SetContactAsync(Change(contact), CancellationToken.None);
+        var second = await harness.Plugin.SetContactAsync(Change(contact), CancellationToken.None);
+
+        Assert.Equal(PanelOperationOutcome.Succeeded, first.Outcome);
+        Assert.Equal(PanelOperationOutcome.AlreadyApplied, second.Outcome);
+        var set = harness.Server.Requests.Single(request => request.Action == "MODIFY").Attributes.Assoc("contact_set")!;
+        Assert.Equal("+374.10123456", set.Assoc("owner")!.Text("phone"));
+    }
+
     /// <summary>Repeating a change of the role contacts writes nothing the second time.</summary>
     [Fact]
     public async Task SetContact_RoleContactsTwice_WritesOnce()

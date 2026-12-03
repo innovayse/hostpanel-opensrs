@@ -263,4 +263,49 @@ internal static class OpenSrsKeys
 
     /// <summary>The type name of the records of a text.</summary>
     public const string RecordTxt = "TXT";
+
+    /// <summary>The first day of the range of expiry dates a listing asks for.</summary>
+    public const string ExpireFrom = "exp_from";
+
+    /// <summary>The last day of the range of expiry dates a listing asks for.</summary>
+    public const string ExpireTo = "exp_to";
+
+    /// <summary>The number of the page of a listing, in a command and in an answer.</summary>
+    public const string Page = "page";
+
+    /// <summary>The most items a page of a listing holds.</summary>
+    public const string PageLimit = "limit";
+
+    /// <summary>The item of an answer that holds the domains of a page of the listing by expiry date.</summary>
+    public const string ExpiringDomains = "exp_domains";
+
+    /// <summary>The name of a domain in a listing by expiry date.</summary>
+    public const string ListedName = "name";
+
+    /// <summary>The expiry date of a domain in a listing by expiry date, written <c>yyyy-MM-dd</c>.</summary>
+    public const string ListedExpireDate = "expiredate";
+
+    /// <summary>The item of an answer that is <c>1</c> when more pages of the listing follow.</summary>
+    public const string Remainder = "remainder";
+
+    /// <summary>The word, name or phrase a name suggestion starts from.</summary>
+    public const string SearchString = "searchstring";
+
+    /// <summary>The kinds of answer a name suggestion is asked for.</summary>
+    public const string Services = "services";
+
+    /// <summary>The kind of name suggestion that proposes similar names.</summary>
+    public const string ServiceSuggestion = "suggestion";
+
+    /// <summary>The top level domains a name suggestion is asked for, each with its leading dot.</summary>
+    public const string Tlds = "tlds";
+
+    /// <summary>The item that overrides the defaults of a kind of name suggestion.</summary>
+    public const string ServiceOverride = "service_override";
+
+    /// <summary>The most names a kind of name suggestion answers.</summary>
+    public const string Maximum = "maximum";
+
+    /// <summary>The list of names a kind of name suggestion answers.</summary>
+    public const string Items = "items";
 }

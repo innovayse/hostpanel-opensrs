@@ -6,6 +6,24 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0]
+
+### Added
+
+- The list of the domains the reseller holds (`IRegistrarDomainListPlugin`, capability `registrarDomainList`), for
+  importing them, read page by page through `GET_DOMAINS_BY_EXPIREDATE`. OpenSRS has no plain list, so the plugin asks
+  for every expiry date a registration held now can have (from 400 days back to ten years ahead). The cursor is the page
+  number; a cursor the plugin did not write is refused.
+- Name suggestions (`IRegistrarSuggestionsPlugin`, capability `registrarSuggestions`) through `NAME_SUGGEST`. Only names
+  OpenSRS offers as available are returned, at most the limit the host sets. Without a top level domain in the request
+  the answer is empty and nothing is sent, because OpenSRS requires the list.
+
+### Changed
+
+- The plugin is built on `Hostpanel.Sdk` 3.19.0 and `minHostVersion` is 0.12.0.
+- A contact whose phone number the host parsed (`RegistrarContact.PhoneNumber`) is written to OpenSRS as `+CC.NNNN`, and
+  the comparison of a contact change uses the same form, so a repeat is still answered as already applied.
+
 ## [1.3.0]
 
 ### Added

@@ -40,6 +40,12 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
     /// <summary>Gets the state of the latest transfer by name; a name that is not there has no transfer.</summary>
     public Dictionary<string, string> TransferStatus { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Gets the names the fake offers for a suggestion, with the status it gives each.</summary>
+    public List<(string Name, string Status)> Suggestions { get; } = [];
+
+    /// <summary>Gets or sets how many domains a page of the listing by expiry date holds.</summary>
+    public int ListPageSize { get; set; } = 40;
+
     /// <summary>Gets the orders by name, oldest first.</summary>
     public Dictionary<string, List<FakeOrder>> Orders { get; } = new(StringComparer.Ordinal);
 
@@ -194,6 +200,10 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
                 return Reply(200, true, OpenSrsAssoc.Empty.With("balance", "9000.01").With("hold_balance", "0.00"));
             case "GET_ORDERS_BY_DOMAIN":
                 return OrdersOf(name);
+            case "GET_DOMAINS_BY_EXPIREDATE":
+                return ListByExpiry(request.Attributes);
+            case "NAME_SUGGEST":
+                return Suggest();
             case "GET_DNS_ZONE":
                 return GetDnsZone(name);
             case "SET_DNS_ZONE":
@@ -201,6 +211,52 @@ internal sealed class FakeOpenSrsServer : HttpMessageHandler
             default:
                 return Reply(430, false, null);
         }
+    }
+
+    /// <summary>
+    /// Answers the listing by expiry date. The fake does not filter by the range, so a test does not depend on the day it
+    /// runs; the range is checked from the command the plugin sent.
+    /// </summary>
+    /// <param name="attributes">The attributes of the command.</param>
+    /// <returns>The answer.</returns>
+    private string ListByExpiry(OpenSrsAssoc attributes)
+    {
+        var page = int.Parse(attributes.Text("page") ?? "1", CultureInfo.InvariantCulture);
+        var all = _domains.Values.OrderBy(domain => domain.Name, StringComparer.Ordinal).ToList();
+        var items = all
+            .Skip((page - 1) * ListPageSize)
+            .Take(ListPageSize)
+            .Select(domain => (OpenSrsValue)OpenSrsAssoc.Empty
+                .With("name", domain.Name)
+                .With("expiredate", domain.Expires.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+                .With("f_auto_renew", domain.AutoRenew ? "Y" : "N")
+                .With("f_let_expire", domain.LetExpire ? "Y" : "N"))
+            .ToList();
+        var more = page * ListPageSize < all.Count;
+        return Reply(
+            200,
+            true,
+            OpenSrsAssoc.Empty
+                .With("exp_domains", new OpenSrsList(items))
+                .With("page", page.ToString(CultureInfo.InvariantCulture))
+                .With("total", all.Count.ToString(CultureInfo.InvariantCulture))
+                .With("remainder", more ? "1" : "0"));
+    }
+
+    /// <summary>Answers a request for suggestions from the names the test set.</summary>
+    /// <returns>The answer.</returns>
+    private string Suggest()
+    {
+        var items = Suggestions
+            .Select(entry => (OpenSrsValue)OpenSrsAssoc.Empty.With("domain", entry.Name).With("status", entry.Status))
+            .ToList();
+        var block = OpenSrsAssoc.Empty
+            .With("count", items.Count.ToString(CultureInfo.InvariantCulture))
+            .With("items", new OpenSrsList(items));
+        return Reply(
+            200,
+            true,
+            OpenSrsAssoc.Empty.With("suggestion", block).With("is_search_completed", "1"));
     }
 
     /// <summary>Answers a lookup.</summary>

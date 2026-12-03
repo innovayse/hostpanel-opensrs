@@ -20,7 +20,7 @@ internal static class OpenSrsContactMapper
             .With(OpenSrsKeys.LastName, contact.LastName)
             .With(OpenSrsKeys.OrganizationName, contact.Organization ?? string.Empty)
             .With(OpenSrsKeys.Email, contact.Email)
-            .With(OpenSrsKeys.Phone, contact.Phone)
+            .With(OpenSrsKeys.Phone, PhoneOf(contact))
             .With(OpenSrsKeys.Address1, contact.Address1)
             .With(OpenSrsKeys.Address2, contact.Address2 ?? string.Empty)
             .With(OpenSrsKeys.Address3, string.Empty)
@@ -44,7 +44,7 @@ internal static class OpenSrsContactMapper
             contact.LastName,
             contact.Organization,
             contact.Email,
-            contact.Phone,
+            PhoneOf(contact),
             contact.Address1,
             contact.Address2,
             contact.City,
@@ -131,7 +131,7 @@ internal static class OpenSrsContactMapper
             contact.LastName.Trim(),
             NullIfBlank(contact.Organization),
             contact.Email.Trim(),
-            contact.Phone.Trim(),
+            PhoneOf(contact).Trim(),
             contact.Address1.Trim(),
             NullIfBlank(contact.Address2),
             contact.City.Trim(),
@@ -163,6 +163,17 @@ internal static class OpenSrsContactMapper
         }
 
         return held is not null && ToContact(held) is { } current && Normalize(current) == Normalize(wanted);
+    }
+
+    /// <summary>
+    /// Gives the phone number of a contact in the form OpenSRS takes (<c>+CC.NNNN</c>): the number the host parsed when it
+    /// did, otherwise the free text the host stores.
+    /// </summary>
+    /// <param name="contact">The contact of the host.</param>
+    /// <returns>The phone number.</returns>
+    private static string PhoneOf(RegistrarContact contact)
+    {
+        return contact.PhoneNumber?.ToEpp() ?? contact.Phone;
     }
 
     /// <summary>Reads an optional text of a contact.</summary>
