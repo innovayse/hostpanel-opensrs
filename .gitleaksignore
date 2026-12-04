@@ -1,0 +1,4 @@
+# gitleaks false positives, reviewed: test fixtures with synthetic or documented sample values, PEM marker strings, format samples and character alphabets. No live credential.
+5cb2bf4b6cfce12dfef1ae6025833b4559093b72:src/Innovayse.Hostpanel.Plugins.OpenSrs/Application/OpenSrsProfileCredentials.cs:generic-api-key:17
+5cb2bf4b6cfce12dfef1ae6025833b4559093b72:tests/Innovayse.Hostpanel.Plugins.OpenSrs.Tests/Infrastructure/OpenSrsApiClientTests.cs:generic-api-key:16
+5cb2bf4b6cfce12dfef1ae6025833b4559093b72:tests/Innovayse.Hostpanel.Plugins.OpenSrs.Tests/Support/FakeOpenSrsServer.cs:generic-api-key:22
